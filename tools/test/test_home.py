@@ -4,7 +4,8 @@ Tests for the new way into the app and for the Home page.
 What this covers:
   H1  the quiz is required: the account step, the quiz step and the quiz itself have no way to skip, and always a way back
   H2  the four account types (student, parent, teacher, organizer) and the wording each one gets
-  H3  where the person lives: the school clubs are for The Village School, the community list is for Houston
+  H3  where the person lives: the school clubs are for The Village School and the community list is for Houston; everyone else gets the
+      national clubs and groups plus a Google search box for their own school or ZIP code
   H4  the ZIP code nudge for accounts that answered the quiz before the ZIP question existed
   H5  what Home shows
   H6  the logo and the name take you Home, and the tabs are in the right order
@@ -33,7 +34,7 @@ def check(name, ok, detail=''):
 ANS = {'grade': '10th grade', 'school': 'The Village School', 'zip': '77095', 'learn': 'biology and chemistry', 'want': ['Join a club'], 'why': ['Trying new things'], 'time': '3-5 hours'}
 APP = {'stage': 'app', 'tab': 'Home', 'seen': True, 'done': True, 'theme': 'light', 'ans': ANS}
 APP0 = {'stage': 'app', 'tab': 'School', 'seen': True, 'done': False, 'theme': 'light', 'ans': {}}
-FILL = """(()=>{for(const q of PAGES[S.step].q){if(q.opt)continue;const o=q.o||[];S.ans[q.id]=q.k==='zip'?'77095':q.k==='text'?'I like robotics, biology and helping people':(q.k==='select'||q.k==='radio')?o[0]:q.k==='skills'?(S.ans.skills||{}):[o[0]]}})()"""
+FILL = """(()=>{for(const q of PAGES[S.step].q){if(q.opt)continue;const o=q.o||[];S.ans[q.id]=q.k==='zip'?'77095':q.k==='school'?'The Village School':q.k==='text'?'I like robotics, biology and helping people':(q.k==='select'||q.k==='radio')?o[0]:q.k==='skills'?(S.ans.skills||{}):[o[0]]}})()"""
 PW = 'secret1'
 # the mission statement as written in docs/brand.md (the page adds a red full stop after it)
 MISSION = 'Helping students find clubs, volunteering and programs that fit them, so nobody misses out on something they would love just because they never heard about it'
@@ -129,7 +130,7 @@ def run(b):
             check(f'H1 {label}: quiz page 1 is about “you”, has a Back button and no skip', stage(pg) == 'quiz' and 'TELL US ABOUT YOU' in t and 'What grade/year are you in?' in t and pg.locator('.qf .btn').first.inner_text().strip() == '‹ Back' and not re.search(r'skip|not now', t, re.I), t[:300])
             pg.click('[data-act="next"]'); w(pg, 200)
             check(f'H1 {label}: Next with nothing answered says what to answer', pg.locator('#full .err').inner_text() == 'Please answer: What grade/year are you in?', pg.locator('#full .err').inner_text())
-            pg.select_option('select[data-id="grade"]', '10th grade'); pg.select_option('select[data-id="school"]', 'The Village School')
+            pg.select_option('select[data-id="grade"]', '10th grade'); pg.click('#full [data-act="schoolvillage"]')
             for bad, why in (('', 'empty'), ('1234', 'four digits'), ('abcde', 'letters'), ('77 95', 'a space')):
                 pg.fill('input[data-id="zip"]', bad); pg.click('[data-act="next"]'); w(pg, 150)
                 check(f'H1 {label}: a ZIP of {why} is stopped with a plain message', pg.locator('#full .err').inner_text() == 'Enter a 5-digit ZIP code, like 77095.' and pg.evaluate("S.step") == 0, pg.locator('#full .err').inner_text())
@@ -226,31 +227,61 @@ def run(b):
     # ---------- H3: where the person is ----------
     def h3_places():
         fake = Fake()
+        # a school picked from the search list (it has an id, a place and a web address)
+        LOWELL = dict(school='Lowell High', schoolId='060000000001', schoolPlace='San Francisco, CA', schoolWeb='https://lowell.example.org')
         cases = [
+            # name, the answers that change, at The Village School?, near Houston?
             ('Houston, Village School', dict(zip='77095', school='The Village School'), True, True),
-            ('Houston, another school', dict(zip='77095', school='Another school (not listed yet)'), False, True),
+            ('Houston, another school', dict(zip='77095', **LOWELL), False, True),
             ('far away, Village School', dict(zip='90210', school='The Village School'), True, False),
-            ('far away, another school', dict(zip='90210', school='Another school (not listed yet)'), False, False),
+            ('far away, another school', dict(zip='94132', **LOWELL), False, False),
+            ('far away, no school name (old answer)', dict(zip='94132', school='Another school (not listed yet)'), False, False),
         ]
         for name, extra, has_school, has_comm in cases:
             ctx, pg, errs = newpage(b, D, fake, dict(APP, ans=dict(ANS, **extra)))
             t = txt(pg, '#main')
-            check(f'H3 {name}: Home ' + ('shows school clubs' if has_school else 'says there is no club list for the school yet'), ('No club list for your school yet' in t) == (not has_school), t[:200])
-            check(f'H3 {name}: Home ' + ('shows community opportunities' if has_comm else 'says nothing is near the ZIP and points to Explore'), ('nothing is near ZIP' in t) == (not has_comm) and (has_comm or f'nothing is near ZIP {extra["zip"]} yet. Explore has programs open to everyone.' in t), t[:300])
+            titles = pg.evaluate("[...document.querySelectorAll('#main .hs .hh h3')].map(e=>e.textContent)")
+            check(f'H3 {name}: Home names its three sections for where the person is', titles == ['At your school' if has_school else 'Clubs to look for', 'Near you' if has_comm else 'Groups with branches near you', 'Online and national'], titles)
+            check(f'H3 {name}: Home no longer says there is nothing for the school or the ZIP', 'No club list for your school yet' not in t and 'nothing is near ZIP' not in t, t[:300])
             sec = pg.evaluate("[...document.querySelectorAll('#main .hs')].map(s=>s.querySelectorAll('.hr').length)")
-            check(f'H3 {name}: Home lists three Explore matches either way', sec[2] == 3, sec)
-            check(f'H3 {name}: Home lists three matches for each place that has some', (sec[0] == 3) == has_school and (sec[1] == 3) == has_comm, sec)
-            tab(pg, 'School'); n = pg.locator('#main .it2').count(); t = txt(pg, '#main')
-            check(f'H3 {name}: the School tab ' + ('has clubs' if has_school else 'explains there is no list yet and offers Community and Explore'), (n > 0) == has_school and (has_school or ('No club list for your school yet' in t and pg.locator('#main .empty + .row [data-tab="Explore"]').count() == 1)), (n, t[:200]))
-            tab(pg, 'Community'); n = pg.locator('#main .it2').count(); t = txt(pg, '#main')
-            check(f'H3 {name}: the Community tab ' + ('has opportunities' if has_comm else 'explains nothing is near the ZIP and offers Explore'), (n > 0) == has_comm and (has_comm or (f'nothing near ZIP {extra["zip"]}' in t.replace('there is nothing near', 'nothing near') and pg.locator('#main .empty + .row [data-tab="Explore"]').count() == 1)), (n, t[:250]))
-            tab(pg, 'Explore'); n = pg.locator('#main .it2').count()
-            check(f'H3 {name}: the Explore tab always has programs', n > 0, n)
-            if not has_school:
-                pg.evaluate("go('Home')"); w(pg, 200)
-                pg.fill('#q', 'robotics'); w(pg, 400)
-                scopes = pg.evaluate("[...document.querySelectorAll('#main h2')].map(h=>h.textContent.split(' ')[0])")
-                check(f'H3 {name}: search never shows school clubs for a different school', 'School' not in scopes, scopes)
+            check(f'H3 {name}: Home lists three matches in each of the three sections', sec[:3] == [3, 3, 3], sec)
+            ids = pg.evaluate("[...document.querySelectorAll('#main .hs [data-act=viewopp]')].map(e=>e.dataset.id)")
+            check(f'H3 {name}: the national clubs and groups appear only for people outside the school or Houston', all(i.startswith('chapter-') for i in ids[:3]) != has_school and all(i.startswith('school-') for i in ids[:3]) == has_school and all(i.startswith('org-') for i in ids[3:6]) != has_comm and all(i.startswith('community-') for i in ids[3:6]) == has_comm, ids)
+            # the School tab
+            tab(pg, 'School'); t = txt(pg, '#main')
+            count = pg.locator('#main .cnt span').first.inner_text()
+            check(f'H3 {name}: the School tab counts ' + ('the 98 Village School clubs' if has_school else 'the 37 national clubs and teams'), count == ('98 clubs and teams' if has_school else '37 clubs and teams'), count)
+            eb, h1 = pg.locator('#main .eyebrow').inner_text(), pg.locator('#main h1').inner_text()
+            want_eb = 'THE VILLAGE SCHOOL · 2026–27' if has_school else ('LOWELL HIGH · SAN FRANCISCO, CA' if 'schoolId' in extra else 'YOUR SCHOOL')
+            check(f'H3 {name}: the School tab heading ' + ('is the Village School’s' if has_school else 'names the person’s school and place'), (eb, h1) == (want_eb, 'Clubs at your school' if has_school else 'Clubs and teams'), (eb, h1))
+            box = pg.locator('#main section.qb')
+            if has_school:
+                check(f'H3 {name}: the School tab has no search box for a school list', box.count() == 0, box.count())
+            elif 'schoolId' in extra:
+                links = pg.evaluate("[...document.querySelectorAll('#main section.qb a')].map(a=>[a.textContent,a.getAttribute('href'),a.target,a.rel])")
+                check(f'H3 {name}: the School tab offers Search Google (the school, its place, “clubs and activities”) and the school’s website, both in a new tab', box.count() == 1 and 'Find the clubs at Lowell High' in box.inner_text() and links == [['Search Google', 'https://www.google.com/search?q=Lowell%20High%20San%20Francisco%2C%20CA%20clubs%20and%20activities', '_blank', 'noopener'], ['School website', 'https://lowell.example.org', '_blank', 'noopener']], links)
+            else:
+                check(f'H3 {name}: with no school name the School tab asks the person to pick their school (no Google link)', box.count() == 1 and 'Add your school' in box.inner_text() and box.locator('a').count() == 0 and box.locator('[data-act="quiz"]').inner_text() == 'Pick my school', box.inner_text())
+            # the Community tab
+            tab(pg, 'Community'); t = txt(pg, '#main')
+            count = pg.locator('#main .cnt span').first.inner_text()
+            check(f'H3 {name}: the Community tab counts ' + ('the 31 Houston opportunities' if has_comm else 'the 15 national groups'), count == ('31 opportunities' if has_comm else '15 opportunities'), count)
+            eb = pg.locator('#main .eyebrow').inner_text()
+            check(f'H3 {name}: the Community tab heading ' + ('says Houston' if has_comm else 'names the ZIP code'), eb == ('HOUSTON, TEXAS' if has_comm else 'NEAR ZIP ' + extra['zip']), eb)
+            box = pg.locator('#main section.qb')
+            if has_comm:
+                check(f'H3 {name}: the Community tab has no search box', box.count() == 0, box.count())
+            else:
+                links = pg.evaluate("[...document.querySelectorAll('#main section.qb a')].map(a=>[a.textContent,a.getAttribute('href'),a.target,a.rel])")
+                check(f'H3 {name}: the Community tab offers a Google search for volunteering near the ZIP, in a new tab', box.count() == 1 and ('Volunteering near ZIP ' + extra['zip']) in box.inner_text() and links == [['Search Google', 'https://www.google.com/search?q=volunteer%20opportunities%20for%20teens%20near%20' + extra['zip'], '_blank', 'noopener']], links)
+            tab(pg, 'Explore'); count = pg.locator('#main .cnt span').first.inner_text()
+            check(f'H3 {name}: the Explore tab always has the 28 programs', count == '28 opportunities', count)
+            # search follows the same rules
+            pg.evaluate("go('Home')"); w(pg, 200)
+            pg.fill('#q', 'robotics'); w(pg, 400)
+            sid = pg.evaluate("[...document.querySelectorAll('#main [data-id]')].map(e=>e.dataset.id)")
+            check(f'H3 {name}: search shows ' + ('Village School clubs and no national ones' if has_school else 'national clubs and never Village School clubs'), (any(i.startswith('school-') for i in sid) and not any(i.startswith('chapter-') for i in sid)) if has_school else (any(i.startswith('chapter-') for i in sid) and not any(i.startswith('school-') for i in sid)), sid)
+            check(f'H3 {name}: search shows ' + ('Houston opportunities and no national groups' if has_comm else 'national groups and never Houston ones'), not any(i.startswith('org-') for i in sid) if has_comm else not any(i.startswith('community-') for i in sid), sid)
             check(f'H3 {name}: no page errors', errs == [], errs[:3])
             ctx.close()
     section(h3_places)
@@ -272,7 +303,7 @@ def run(b):
             check(f'H4 a ZIP of {bad!r} is stopped with a plain message and the card stays', pg.locator('#main .err').inner_text() == 'Enter a 5-digit ZIP code, like 77095.' and pg.locator('#z_in').count() == 1, pg.locator('#main .err').inner_text())
         pg.fill('#z_in', '90210'); pg.click('[data-act="setzip"]'); w(pg, 300)
         t = txt(pg, '#main')
-        check('H4 a good ZIP is saved, the card goes away, and Home now knows the person is far from Houston', pg.evaluate("S.ans.zip") == '90210' and 'Add your ZIP code' not in t and 'nothing is near ZIP 90210' in t, t[:300])
+        check('H4 a good ZIP is saved, the card goes away, and Home now knows the person is far from Houston', pg.evaluate("S.ans.zip") == '90210' and 'Add your ZIP code' not in t and 'Groups with branches near you' in t and 'nothing is near ZIP' not in t, t[:300])
         pg.reload(); w(pg, 600)
         check('H4 after a reload the card stays gone', 'Add your ZIP code' not in txt(pg, '#main') and pg.evaluate("S.ans.zip") == '90210')
         ctx.close()

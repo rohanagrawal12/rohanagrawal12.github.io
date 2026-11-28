@@ -44,7 +44,7 @@ ANS = {'grade': '10th grade', 'school': 'The Village School', 'zip': '77095', 'l
 GUEST = {'stage': 'app', 'tab': 'Home', 'seen': True, 'done': True, 'theme': 'light', 'ans': ANS}
 # a guest who has not taken the quiz: the app sends them to the account step
 APP0 = {'stage': 'app', 'tab': 'School', 'seen': True, 'done': False, 'theme': 'light', 'ans': {}}
-FILL = """(()=>{for(const q of PAGES[S.step].q){if(q.opt)continue;const o=q.o||[];S.ans[q.id]=q.k==='zip'?'77095':q.k==='text'?'I like robotics, biology and helping people':(q.k==='select'||q.k==='radio')?o[0]:q.k==='skills'?(S.ans.skills||{}):[o[0]]}})()"""
+FILL = """(()=>{for(const q of PAGES[S.step].q){if(q.opt)continue;const o=q.o||[];S.ans[q.id]=q.k==='zip'?'77095':q.k==='school'?'The Village School':q.k==='text'?'I like robotics, biology and helping people':(q.k==='select'||q.k==='radio')?o[0]:q.k==='skills'?(S.ans.skills||{}):[o[0]]}})()"""
 PW = 'secret1'
 D = {'width': 1440, 'height': 900}
 P = {'width': 390, 'height': 844}

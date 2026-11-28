@@ -19,7 +19,7 @@ def check(name,ok,detail=''):
 
 ANS={'grade':'10th grade','school':'The Village School','learn':'biology and chemistry','want':['Join a club'],'why':['Trying new things'],'time':'3-5 hours'}
 APP={'stage':'app','tab':'School','seen':True,'done':True,'theme':'light','ans':ANS}
-FILL="""(()=>{for(const q of PAGES[S.step].q){if(q.opt)continue;const o=q.o||[];S.ans[q.id]=q.k==='zip'?'77095':q.k==='text'?'I like robotics, biology and helping people':(q.k==='select'||q.k==='radio')?o[0]:q.k==='skills'?(S.ans.skills||{}):[o[0]]}})()"""
+FILL="""(()=>{for(const q of PAGES[S.step].q){if(q.opt)continue;const o=q.o||[];S.ans[q.id]=q.k==='zip'?'77095':q.k==='school'?'The Village School':q.k==='text'?'I like robotics, biology and helping people':(q.k==='select'||q.k==='radio')?o[0]:q.k==='skills'?(S.ans.skills||{}):[o[0]]}})()"""
 
 def seed(state,session):
     if state is not None: state=dict(state); state.setdefault('toured',True)   # keep the first-login tour out of the way (test_tour.py covers it)
