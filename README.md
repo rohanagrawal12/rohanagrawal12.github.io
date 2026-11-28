@@ -1,6 +1,6 @@
 # Bulletin: Find your thing.
 
-Bulletin helps students find clubs, volunteering and programs that fit them. Answer a short quiz in your own words and every opportunity is ranked with a 1-10 match level. It starts with The Village School (Houston), plus Houston community programs and national or online programs.
+Bulletin helps students find clubs, volunteering and programs that fit them. Answer a short quiz in your own words and every opportunity is ranked with a 1-10 match level. It starts with The Village School (Houston), plus Houston community programs and national or online programs. Students at other schools pick their school from a list of about 33,800 US high schools and 6,700 colleges and see national clubs and community groups that have branches near them.
 
 Live: https://yourbulletin.tech
 
@@ -9,10 +9,15 @@ One page, no build step. Open `index.html` in a browser to try it.
 ## What is here
 - `index.html`: the whole app (this is what GitHub Pages serves)
 - `data/`: the opportunity list (`opportunities.json` and a spreadsheet copy)
+- `data/schools/`: the school lists behind the quiz's school search box (the README there says where the data comes from)
 - `assets/`: logos, app icons, previews and a demo screen recording
+- `tools/`: the scripts that make the school lists and the national clubs and groups, the browser tests, and the scripts for the welcome-screen pictures and demo videos
 - `docs/`: brand sheet, Synthesia video prompt, pitch answers, landing page copy
 - `supabase/schema.sql`: database tables for accounts, saves, posts, friends and messages
 - `CLAUDE.md`: project notes so an AI assistant can pick up where the last session stopped
+
+## Where the school data comes from
+The school lists are built from US government school files (the NCES public school directory and private school survey, and the Department of Education college lists) through the open GitHub project [CyberSkyline/schools](https://github.com/CyberSkyline/schools). Only names, towns, states, ZIP codes and a college's web address and nickname are used. `data/schools/README.md` has the details and how to make the lists again.
 
 ## Where things are saved
 - Guests: quiz answers and saved items stay in the browser (`localStorage`, key `bl.state`).
