@@ -975,7 +975,7 @@ async function sbLeave(q){if(sbPending()){await sbFlush();if(sbPending()&&!confi
 function authMsg(m){S.err=m;const e=document.querySelector("#full .err");if(e){e.textContent=m;e.scrollIntoView({block:"nearest"})}else render()}
 // authBusy(on): while a request runs, the form's button says "Please wait…" and more clicks are ignored. Gives true
 // if it was already busy.
-function authBusy(on){if(on&&AUTHBUSY)return true;AUTHBUSY=on;const b=document.querySelector('#full [data-act="dologin"],#full [data-act="dosignup"],#full [data-act="dochpw"],#full [data-act="dowl"],#full [data-act="doverify"]');if(b){if(on){b.dataset.t=b.textContent;b.textContent="Please wait…"}else if(b.dataset.t)b.textContent=b.dataset.t;b.disabled=on}return false}
+function authBusy(on){if(on&&AUTHBUSY)return true;AUTHBUSY=on;const b=document.querySelector('#full [data-act="dologin"],#full [data-act="dosignup"],#full [data-act="dochpw"],#full [data-act="dowl"],#full [data-act="doverify"],#full [data-act="dofp"],#full [data-act="dofpsave"]');if(b){if(on){b.dataset.t=b.textContent;b.textContent="Please wait…"}else if(b.dataset.t)b.textContent=b.dataset.t;b.disabled=on}return false}
 // formSnap(): the name and email as typed so far, so they can be carried to another form.
 const formSnap=()=>({name:val("a_name"),email:val("a_email")});
 // privNote(): the honest sentence about where quiz answers are kept (your account, this device, or this device until
@@ -1022,8 +1022,9 @@ function searchView(){const qr=terms(S.q),ql=S.q.toLowerCase();let rows=pool().f
  const by=sc=>rows.filter(r=>r.o.scope===sc);return`<h1>Results for “${esc(S.q)}”</h1><p class="mut">${rows.length} opportunities across all three tabs: ${by("School").length} School, ${by("Community").length} Community, ${by("Explore").length} Explore.</p>${["School","Community","Explore"].map(sc=>by(sc).length?`<h2>${sc} (${by(sc).length})</h2>${cards(by(sc))}`:"").join("")||`<div class="empty">No matches. Try a broader word like “science” or “art”.</div>`}`}
 // authView(m): the log in or sign up form ("Login" or "Signup"). Sign up adds the name box, the four account type
 // cards and the organization box (which only shows for Organizer). What was typed is kept in FORM so switching
-// between the forms does not lose it.
-function authView(m){const L=m==="Login";return`<section class="box"><h1>${L?"Welcome back":"Create your account"}</h1><p class="mut">${L?"Log in to "+BRAND+".":"Free for students. No payment details needed."}</p>${INFO?`<div class="inf" role="status">${esc(INFO)}</div>`:""}<form id="af" novalidate>${L?"":`<div class="q"><label class="ql" for="a_name">Full name</label><input type="text" id="a_name" autocomplete="name" value="${esc(FORM.name)}"></div>`}<div class="q"><label class="ql" for="a_email">Email</label><input type="email" id="a_email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(FORM.email)}"></div><div class="q"><label class="ql" for="a_pw">Password</label><input type="password" id="a_pw" autocomplete="${L?"current-password":"new-password"}"></div>${L?"":`<div class="q"><label class="ql">Who is this account for?</label>${ROLES.map(([v,l,d],i)=>`<label class="role"><input type="radio" name="a_who" value="${v}"${i?"":" checked"}><span><b>${l}</b><small>${d}</small></span></label>`).join("")}</div><div class="q orgq"><label class="ql" for="a_org">Organization name</label><input type="text" id="a_org" autocomplete="organization"></div>`}<div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="${L?"dologin":"dosignup"}" style="width:100%">${L?"Log in":"Create account"}</button></form><p class="mut">${L?`New here? <a href="#" data-act="signup">Create an account</a>`:`Have an account? <a href="#" data-act="login">Log in</a>`}</p><p class="meta mut">${SBON?"Your name, email, quiz answers and saved items are stored in your account. Friends and messages are saved on this device only for now.":"Prototype: accounts, friends and messages are saved on this device until a shared database is connected."}</p></section>`}
+// between the forms does not lose it. With online accounts the log in form also has a Forgot password? link under
+// the password box.
+function authView(m){const L=m==="Login";return`<section class="box"><h1>${L?"Welcome back":"Create your account"}</h1><p class="mut">${L?"Log in to "+BRAND+".":"Free for students. No payment details needed."}</p>${INFO?`<div class="inf" role="status">${esc(INFO)}</div>`:""}<form id="af" novalidate>${L?"":`<div class="q"><label class="ql" for="a_name">Full name</label><input type="text" id="a_name" autocomplete="name" value="${esc(FORM.name)}"></div>`}<div class="q"><label class="ql" for="a_email">Email</label><input type="email" id="a_email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(FORM.email)}"></div><div class="q"><label class="ql" for="a_pw">Password</label><input type="password" id="a_pw" autocomplete="${L?"current-password":"new-password"}"></div>${L&&SBON?`<div class="q" style="margin:-18px 0 6px"><button type="button" class="lk u" data-act="forgot">Forgot password?</button></div>`:""}${L?"":`<div class="q"><label class="ql">Who is this account for?</label>${ROLES.map(([v,l,d],i)=>`<label class="role"><input type="radio" name="a_who" value="${v}"${i?"":" checked"}><span><b>${l}</b><small>${d}</small></span></label>`).join("")}</div><div class="q orgq"><label class="ql" for="a_org">Organization name</label><input type="text" id="a_org" autocomplete="organization"></div>`}<div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="${L?"dologin":"dosignup"}" style="width:100%">${L?"Log in":"Create account"}</button></form><p class="mut">${L?`New here? <a href="#" data-act="signup">Create an account</a>`:`Have an account? <a href="#" data-act="login">Log in</a>`}</p><p class="meta mut">${SBON?"Your name, email, quiz answers and saved items are stored in your account. Friends and messages are saved on this device only for now.":"Prototype: accounts, friends and messages are saved on this device until a shared database is connected."}</p></section>`}
 // the email-code step. It only shows when the project asks new accounts to confirm their email: the project has emailed a code to S.vmail
 // (kept in the saved state so a reload, or a trip to the mail app and back, does not lose it) and nothing is created until it is typed here.
 const verView=()=>`<section class="box"><h1>Check your email</h1><p class="mut">We sent a code to <b>${esc(S.vmail)}</b>. Type it below to finish creating your account.</p>${INFO?`<div class="inf" role="status">${esc(INFO)}</div>`:""}<form id="af" novalidate><div class="q"><label class="ql" for="v_code">Code from the email</label><input type="text" id="v_code" class="vc" inputmode="numeric" autocomplete="one-time-code" maxlength="12" autocapitalize="none" spellcheck="false"></div><div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="doverify" style="width:100%">Confirm email</button></form><p class="mut">Nothing yet? Check your spam folder, or <a href="#" data-act="resend">send a new code</a>.</p><p class="mut">Wrong address? <a href="#" data-act="vchange">Use a different email</a></p></section>`;
@@ -1032,6 +1033,20 @@ let PWOK=false;
 // pwView(): the Change password screen (two boxes, a Show passwords link, the red message line and a hidden email box
 // so password managers update the right login). Once PWOK is true it shows the "Password changed" panel instead.
 const pwView=()=>PWOK?`<section class="box"><h1>Password changed</h1><p class="mut">Use your new password with <b>${esc(SBS&&SBS.email)}</b> the next time you log in, on this device or any other.</p><button class="btn pri big" data-act="back2" style="width:100%">Done</button></section>`:`<section class="box"><h1>Change your password</h1><p class="mut">Choose a password you’ll remember. Use it with <b>${esc(SBS&&SBS.email)}</b> to log in on your other devices.</p><form id="af" novalidate><input type="email" autocomplete="username" value="${esc(SBS&&SBS.email)}" readonly hidden tabindex="-1" aria-hidden="true"><div class="q"><label class="ql" for="p_new">New password</label><input type="password" id="p_new" autocomplete="new-password"></div><div class="q"><label class="ql" for="p_new2">New password again</label><input type="password" id="p_new2" autocomplete="new-password"></div><div class="q" style="margin:-18px 0 6px"><button type="button" class="lk u" data-act="showpw">Show passwords</button></div><div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="dochpw" style="width:100%">Change password</button></form></section><button class="lk" data-act="back2">‹ Back</button>`;
+// FPS: the login that comes back when the emailed code is accepted. It is kept in memory only (never saved) while the
+// new password is being saved, so a password the project refuses does not use up the one-time code. FPOK: true right
+// after the new password was saved, so the screen shows "Password saved" instead of the form.
+let FPS=null,FPOK=false;
+// fpView(): the Forgot password screen, in three parts. No address yet: the email box and Send me a code. A code was
+// sent (S.fpmail holds the address, and it is saved so a reload or a trip to the mail app does not lose it): the code
+// box and two new password boxes. If the code was accepted but the new password was refused (FPS is set), the code box
+// is gone and only the passwords are asked for again. Once the password is saved: the "Password saved" panel. The
+// wording says "If {address} has an account", because the project answers the same way for every address.
+const fpView=()=>FPOK?`<section class="box"><h1>Password saved</h1><p class="mut">You’re logged in as <b>${esc(SBS&&SBS.email)}</b>. Use your new password the next time you log in, on this device or any other.</p><button class="btn pri big" data-act="fpdone" style="width:100%">Continue</button></section>`:!S.fpmail?`<section class="box"><h1>Forgot your password?</h1><p class="mut">Type your email and we’ll send you a code to choose a new one.</p>${INFO?`<div class="inf" role="status">${esc(INFO)}</div>`:""}<form id="af" novalidate><div class="q"><label class="ql" for="f_email">Email</label><input type="email" id="f_email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(FORM.email)}"></div><div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="dofp" style="width:100%">Send me a code</button></form><p class="mut">Remembered it? <a href="#" data-act="fplogin">Log in</a></p></section><button class="lk" data-act="back2">‹ Back</button>`:`<section class="box"><h1>${FPS?"Choose a new password":"Check your email"}</h1><p class="mut">${FPS?`Your code worked. Choose a new password for <b>${esc(S.fpmail)}</b> to finish.`:`If <b>${esc(S.fpmail)}</b> has an account, we sent it a code. Type the code below, then choose a new password.`}</p>${INFO?`<div class="inf" role="status">${esc(INFO)}</div>`:""}<form id="af" novalidate><input type="email" autocomplete="username" value="${esc(S.fpmail)}" readonly hidden tabindex="-1" aria-hidden="true">${FPS?"":`<div class="q"><label class="ql" for="f_code">Code from the email</label><input type="text" id="f_code" class="vc" inputmode="numeric" autocomplete="one-time-code" maxlength="12" autocapitalize="none" spellcheck="false"></div>`}<div class="q"><label class="ql" for="p_new">New password</label><input type="password" id="p_new" autocomplete="new-password"></div><div class="q"><label class="ql" for="p_new2">New password again</label><input type="password" id="p_new2" autocomplete="new-password"></div><div class="q" style="margin:-18px 0 6px"><button type="button" class="lk u" data-act="showpw">Show passwords</button></div><div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="dofpsave" style="width:100%">Save password</button></form>${FPS?"":`<p class="mut">Nothing yet? Check your spam folder, or <a href="#" data-act="fpresend">send a new code</a>.</p>`}<p class="mut">Wrong address? <a href="#" data-act="fpchange">Use a different email</a></p></section><button class="lk" data-act="back2">‹ Back</button>`;
+// fpErr(r): the sentence for a Forgot password problem: the usual one (no internet, too many tries, the project's own
+// short words), except that a server error (5xx) always says the plain "Something went wrong" instead of the server's
+// own words.
+const fpErr=r=>r.status>=500?"Something went wrong. Please try again.":sbErr(r);
 /* the school waitlist: the one thing a guest can send. It calls a database function that only adds a row, with the publishable key and no login. */
 // wlView(): the waitlist screen. Once WLOK holds the email it shows the thank-you panel, otherwise the form. The
 // hidden "Leave this empty" box (class hp) is a trap for robots: people never see it, so if it gets filled in the
@@ -1170,8 +1185,8 @@ function quizStage(){const p=PAGES[S.step],n=PAGES.length,w=who();
  // red message line, and the Back and Next buttons (Next says "See my matches" on the last page).
  return`<section class="fs left"><div class="qh"><span class="wm2">${WORD}</span><span class="mut">${S.step+1} of ${n}</span></div><div class="segp">${PAGES.map((_,i)=>`<i class="${i<=S.step?"on":""}"></i>`).join("")}</div><div class="eyebrow">INTEREST QUIZ: TELL US ABOUT ${w?w.toUpperCase():"YOU"}</div><h1>${qt(p,"title","tp")}</h1><p class="mut">There are no wrong answers.</p>${p.intro?`<p class="mut">${qt(p,"intro","ip")}</p>`:""}${p.q.map(field).join("")}<div class="err">${esc(S.err)}</div><div class="qf"><button class="btn" data-act="${S.step?"back":"qback"}">‹ Back</button><button class="btn pri" data-act="next">${S.step===n-1?"See my matches →":"Next →"}</button></div><p class="note">${privNote()}</p></section>`}
 // stageView(): picks which full-screen stage to draw from S.stage: the welcome screens, account step, log in or sign
-// up, email code, change password, waitlist, quiz step, quiz or loading.
-function stageView(){const g=S.stage;return g==="intro"?slideView():g==="auth"?authStage():g==="login"||g==="signup"?`<section class="fs">${authView(g==="login"?"Login":"Signup")}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="verify"?`<section class="fs">${verView()}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="chpw"?`<section class="fs">${pwView()}</section>`:g==="waitlist"?`<section class="fs">${wlView()}</section>`:g==="prompt"?promptStage():g==="quiz"?quizStage():g==="loading"?loadStage():""}
+// up, email code, forgot password, change password, waitlist, quiz step, quiz or loading.
+function stageView(){const g=S.stage;return g==="intro"?slideView():g==="auth"?authStage():g==="login"||g==="signup"?`<section class="fs">${authView(g==="login"?"Login":"Signup")}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="verify"?`<section class="fs">${verView()}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="chpw"?`<section class="fs">${pwView()}</section>`:g==="forgot"?`<section class="fs">${fpView()}</section>`:g==="waitlist"?`<section class="fs">${wlView()}</section>`:g==="prompt"?promptStage():g==="quiz"?quizStage():g==="loading"?loadStage():""}
 // runLoad(): fills the loading bar in random steps. When it reaches 100 it opens the app on Home. If the person has
 // left the loading stage it stops.
 function runLoad(){let p=4;const t=setInterval(()=>{if(S.stage!=="loading"){clearInterval(t);return}p=Math.min(100,p+6+Math.random()*12);const b=$("pb");if(b){b.style.width=p+"%";$("pp").textContent=Math.round(p)+"%"}if(p>=100){clearInterval(t);S.stage="app";go("Home")}},140)}
@@ -1639,6 +1654,71 @@ async function act(a,d){
  // vchange (Use a different email): goes back to the sign-up form with the typed name and the old address ready to
  // fix.
  else if(a==="vchange"){FORM={name:(FORM&&FORM.name)||"",email:S.vmail};S.vmail="";F({stage:"signup",err:""})}
+ // forgot (Forgot password? on the Log in screen, online accounts only): opens the Forgot password screen with the email
+ // typed on the log in form. If a code was already sent to that same address it goes straight on to the code box, so a
+ // quick trip back and forth does not waste it. Any other address starts again at the email box.
+ else if(a==="forgot"){if(!SBON)return;const e=val("a_email").trim().toLowerCase();FORM={email:e};if(S.fpmail&&S.fpmail!==e){S.fpmail="";FPS=null}FPOK=false;F({stage:"forgot",err:""})}
+ // fplogin (Log in, under the email box): goes back to the log in form with the typed email ready.
+ else if(a==="fplogin"){FORM={email:val("f_email").trim()||S.fpmail||""};F({stage:"login",err:""})}
+ // dofp: the Send me a code button. Asks the project to email a code to this address. The project answers the same way
+ // whether or not the address has an account, so the screen never says which.
+ else if(a==="dofp"){const e=val("f_email").trim().toLowerCase();if(!SBON)return;
+  // The address has to look like an email.
+  if(e.length>254||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){authMsg("Enter the email you signed up with.");return}
+  // Stops a double click, then asks for the code. Only the publishable key is sent, because there is no login yet.
+  if(authBusy(true))return;const r=await sbRaw("/auth/v1/recover",{method:"POST",body:{email:e}});authBusy(false);
+  // If the person left the screen while waiting, stop. If it failed (no internet, too many tries), shows why.
+  if(S.stage!=="forgot")return;if(!r.ok){authMsg(fpErr(r));return}
+  // Remembers the address and shows the code box.
+  FORM={email:e};S.fpmail=e;FPS=null;F({err:""})}
+ // fpresend: send a new code. The old one stops working.
+ else if(a==="fpresend"){if(!S.fpmail||!SBON||AUTHBUSY)return;AUTHBUSY=true;const r=await sbRaw("/auth/v1/recover",{method:"POST",body:{email:S.fpmail}});AUTHBUSY=false;
+  // If the person left the screen, stop. If the request failed (for example too soon after the last one), shows why.
+  if(S.stage!=="forgot")return;if(!r.ok){authMsg(fpErr(r));return}
+  // Shows the notice and redraws.
+  INFO="If "+S.fpmail+" has an account, we sent a new code. The old one no longer works.";S.err="";render()}
+ // fpchange (Use a different email): goes back to the email box with the old address ready to fix.
+ else if(a==="fpchange"){FORM={email:S.fpmail};S.fpmail="";FPS=null;F({err:""})}
+ // dofpsave: the Save password button. It checks the code box (until the code has been accepted) and both password boxes
+ // first, so a typing mistake never uses up the one-time code. Then it asks the project to check the code, which gives
+ // back a login, and uses that login to save the new password.
+ else if(a==="dofpsave"){const code=val("f_code").replace(/\D/g,""),p1=val("p_new"),p2=val("p_new2");
+  // Nothing to finish (no address remembered, or not in online mode): back to the log in screen.
+  if(!S.fpmail||!SBON){F({stage:"login",err:""});return}
+  // The code has to be 6 to 10 digits (the project's setting decides the length). It is not asked for again once it was
+  // accepted.
+  if(!FPS&&(code.length<6||code.length>10)){authMsg("Type the code from the email. It’s made of numbers only.");return}
+  // The new password needs 6 or more characters, typed twice the same way.
+  if(p1.length<6){authMsg("Choose a new password of 6+ characters.");return}
+  if(!p2){authMsg("Type the new password again.");return}
+  if(p1!==p2){authMsg("The two passwords don’t match.");return}
+  // Stops a double click and shows "Please wait…".
+  if(authBusy(true))return;
+  // The code has not been accepted yet: asks the project to check it (type "recovery"; if the project does not know that
+  // name it tries "email" once). Only the publishable key is sent, because there is no login yet. A good code gives back
+  // a login, which is kept in memory only.
+  if(!FPS){let r=await sbRaw("/auth/v1/verify",{method:"POST",body:{type:"recovery",email:S.fpmail,token:code}});
+   if(r.status===400||r.status===422)r=await sbRaw("/auth/v1/verify",{method:"POST",body:{type:"email",email:S.fpmail,token:code}});
+   // If the person left the screen while waiting, stop.
+   if(S.stage!=="forgot"){authBusy(false);return}
+   // The code did not work: shows the right sentence and keeps what was typed.
+   if(!r.ok||!r.j||!r.j.access_token||!r.j.user){authBusy(false);authMsg(r.net||!r.status?sbNet:r.status===429?SBMSG.over_request_rate_limit:r.status>=500?"Something went wrong. Please try again.":SBMSG.otp_expired);return}
+   FPS=r.j}
+  // Saves the new password, using the login the code gave.
+  const r2=await sbRaw("/auth/v1/user",{method:"PUT",body:{password:p1}},FPS.access_token);authBusy(false);
+  if(S.stage!=="forgot")return;
+  // 401: the login from the code ran out. Starts again at the code box.
+  if(r2.status===401){FPS=null;S.err="That code has run out. Ask for a new one below.";render();return}
+  // "same_password" means the new password is the one the account already has. The code proved the address, so that
+  // counts as saved. Any other refusal: the password was not saved. The code is already used up, so the screen now only
+  // asks for a new password and says why.
+  if(!r2.ok&&!(r2.status===422&&r2.j&&r2.j.error_code==="same_password")){S.err=fpErr(r2);render();return}
+  // Saved: starts the login from the code's answer, loads the account's data and checks for admin, then shows the
+  // "Password saved" panel.
+  const j=FPS;FPS=null;sbBegin(j);await Promise.all([sbPull(),sbAdminCheck()]);S.fpmail="";FPOK=true;FORM={};F({err:""})}
+ // fpdone (Continue on the "Password saved" panel): goes into the app, to Admin for an admin and to Home for everyone
+ // else. The page then sends someone who still owes the quiz to the quiz step.
+ else if(a==="fpdone"){FPOK=false;F({stage:"app",tab:sbAdmin()?"Admin":"Home",err:""})}
  // chpw: opens the Change password screen (only when logged in online).
  else if(a==="chpw"){if(!sbIn())return;PWOK=false;F({stage:"chpw",err:""})}
  // showpw: flips both password boxes between hidden and shown and changes the link's words. It does not redraw, so
@@ -1765,8 +1845,8 @@ function hSync(){if(S.stage==="loading")return;const v=hv(),k=hk(v);
  clearTimeout(hTimer);hPut(false);hDepth++;hKey=k;hLast=v;hY=0;hPut(true)}
 // fixStage(): after a state is restored, fixes screens that no longer make sense (loading, change password with
 // nobody logged in, waitlist without online accounts, log in or sign up when already logged in, the email code screen
-// with nothing to confirm).
-const fixStage=()=>{if(S.stage==="loading"||(S.stage==="chpw"&&!sbIn()))S.stage="app";else if(S.stage==="waitlist"&&!SBON)S.stage=S.seen?"app":"intro";else if((S.stage==="login"||S.stage==="signup")&&me())S.stage="app";else if(S.stage==="verify"&&(!S.vmail||!SBON||me()))S.stage=me()?"app":"auth"};
+// with nothing to confirm, forgot password without online accounts or when already logged in).
+const fixStage=()=>{if(S.stage==="loading"||(S.stage==="chpw"&&!sbIn()))S.stage="app";else if(S.stage==="waitlist"&&!SBON)S.stage=S.seen?"app":"intro";else if((S.stage==="login"||S.stage==="signup")&&me())S.stage="app";else if(S.stage==="verify"&&(!S.vmail||!SBON||me()))S.stage=me()?"app":"auth";else if(S.stage==="forgot"&&(!SBON||me()))S.stage=me()?"app":"auth"};
 // hInit(): on page load, if the browser kept a history state (a reload, or coming back), restores it and the scroll
 // position.
 function hInit(){try{history.scrollRestoration="manual"}catch(e){}const s=history.state;if(s&&s.bl&&s.v){Object.assign(S,s.v);fixStage();hDepth=s.i||0;hLast=hv();hKey=hk(hLast);hY=s.y||0}}

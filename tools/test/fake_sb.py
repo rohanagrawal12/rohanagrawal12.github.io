@@ -32,7 +32,10 @@ class Fake:
         self.code_len = 6     # the project's "Email OTP Length" setting
         self.code_old = set() # emails whose current code counts as expired
         self.resend_wait = False  # answer /resend like the 60-second flood limit
-        self.verify_types = ('email', 'signup')   # the /verify types this project accepts; any other type gets 400 validation_failed
+        self.verify_types = ('email', 'signup', 'recovery')   # the /verify types this project accepts; any other type gets 400 validation_failed
+        self.rcodes = {}      # email -> the code last emailed by "Forgot password" (it can be used once)
+        self.rcode_old = set()  # emails whose current Forgot password code counts as expired
+        self.recover_wait = False  # answer /recover like the 60-second flood limit (only for an address that has an account, like the real project)
         self.code_n = 0
         self.rpc = False      # delete_my_account installed
         self.reauth = False   # "Secure password change" on and the login is older than a day
@@ -71,6 +74,15 @@ class Fake:
         self.codes[email] = code
         self.code_old.discard(email)
         self.emails.append((kind, email, code))
+        return code
+
+    def send_recovery(self, email):
+        """Make a new Forgot password code for an account and record the email. The old code stops working."""
+        self.code_n += 1
+        code = str((self.code_n * 7919 + 100003) % 10 ** self.code_len).zfill(self.code_len)
+        self.rcodes[email] = code
+        self.rcode_old.discard(email)
+        self.emails.append(('recovery', email, code))
         return code
 
     def session(self, uid, ttl=None):
@@ -233,12 +245,33 @@ class Fake:
                 return out(400, {'code': 400, 'error_code': 'validation_failed', 'msg': 'Verify requires a verification type'})
             email = (body.get('email') or '').lower()
             u2 = self.users.get(email)
+            tok = str(body.get('token') or '')
+            # a Forgot password code works with the type "recovery" (the real project also takes "email" for it) and can be used once
+            if body.get('type') in ('recovery', 'email') and u2 and tok and email not in self.rcode_old and self.rcodes.get(email) == tok:
+                self.rcodes.pop(email, None)
+                u2['confirmed'] = True
+                u2['last'] = time.time()
+                return out(200, self.session(u2['id']))
+            if body.get('type') == 'recovery':
+                return out(403, {'code': 403, 'error_code': 'otp_expired', 'msg': 'Token has expired or is invalid'})
             if not u2 or email in self.code_old or self.codes.get(email) is None or self.codes.get(email) != str(body.get('token') or ''):
                 return out(403, {'code': 403, 'error_code': 'otp_expired', 'msg': 'Token has expired or is invalid'})
             u2['confirmed'] = True
             u2['last'] = time.time()
             self.codes.pop(email, None)
             return out(200, self.session(u2['id']))
+        if path == '/auth/v1/recover' and request.method == 'POST':
+            if auth:
+                self.violations.append('recover must not carry an Authorization header')
+            email = (body.get('email') or '').lower() if isinstance(body, dict) else ''
+            if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+                return out(400, {'code': 400, 'error_code': 'validation_failed', 'msg': 'Unable to validate email address: invalid format'})
+            if email in self.users:
+                if self.recover_wait:
+                    return out(429, {'code': 429, 'error_code': 'over_email_send_rate_limit', 'msg': 'For security purposes, you can only request this after 60 seconds.'})
+                self.send_recovery(email)
+            # like the real project, an address with no account gets the same answer and nothing is sent
+            return out(200, {})
         if path == '/auth/v1/resend' and request.method == 'POST':
             if auth:
                 self.violations.append('resend must not carry an Authorization header')
