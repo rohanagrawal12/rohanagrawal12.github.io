@@ -260,6 +260,8 @@ h1,h2,h3{font-family:inherit;letter-spacing:-.02em}h1,h2{font-weight:800}h3{font
 @media(max-width:760px){.ad-two{grid-template-columns:minmax(0,1fr)}.ad-w{grid-template-columns:minmax(0,1fr)}.ad-w .meta{text-align:left;order:3}.ad-w .ad-nt{order:2}}
 /* Admin page: one account in the accounts list, and its small tag. */
 .ad-a{padding:12px 0;border-bottom:1px solid var(--line)}.ad-a:last-child{border-bottom:0}.ad-a b,.ad-a .em{overflow-wrap:anywhere}.ad-a .meta{margin-top:2px}.ad-t{display:inline-block;margin-left:8px;padding:0 8px;border:1.5px solid var(--line);border-radius:6px;font-size:12px;font-weight:700;line-height:1.7;color:var(--mut);vertical-align:1px;overflow-wrap:anywhere}
+/* Admin page: the search boxes, and the scrolling box that holds a list. It stops growing at 460 pixels (or 62% of the screen, if that is less) and scrolls inside itself. */
+.ad-q{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:16px;-webkit-appearance:none;appearance:none}.ad-sc{max-height:min(62vh,460px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:6px;padding:0 14px}.ad-sc:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* The Take the quiz banner (also used for the guest card and the ZIP card): a bordered box with a heavy left */
 /* edge. */
 .qb{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;border:1.5px solid var(--line);border-left:5px solid var(--acc);border-radius:8px;background:var(--card);padding:16px 20px;margin:0 0 24px}.qb div{min-width:0}.qb b{display:block;font-size:17px}.qb span{display:block;margin-top:2px;font-size:14px;color:var(--mut)}.qb .btn{flex:none;padding:13px 24px;font-size:16px}
@@ -790,10 +792,10 @@ const SB_URL="https://urotelcllngtcctheelb.supabase.co",SB_KEY="sb_publishable_s
 // Things the page keeps in memory for online accounts. SBS: the saved login. INFO: a notice shown on the log in
 // screens. FORM: what was typed when switching between log in and sign up. AUTHBUSY: a request is in progress. sbRun,
 // sbAgain, sbTimer, sbFails: the sync's state and retry timer. sbNeedPull: the account's data has not loaded yet.
-// sbRefreshing: a login refresh in progress. ADM...: the Admin page's numbers, loading flag, error, time, "not
-// installed" flag and how many accounts to show. WLOK, WLF, WLFROM: the waitlist form's thank-you, typed text and
-// where it was opened from.
-let SBS=SBON?get("bl.sb",null):null,INFO="",FORM={},AUTHBUSY=false,sbRun=false,sbAgain=false,sbTimer=0,sbFails=0,sbNeedPull=false,sbRefreshing=null,ADM=null,ADMBUSY=false,ADMERR="",ADMAT=0,ADMNO=false,ADMLIM=10,WLOK="",WLF={},WLFROM="intro";
+// sbRefreshing: a login refresh in progress. ADM...: the Admin page's numbers, loading flag, error, time and "not
+// installed" flag. ADMQ: what is typed in the Admin page's two search boxes (a = accounts, w = waitlist). WLOK, WLF,
+// WLFROM: the waitlist form's thank-you, typed text and where it was opened from.
+let SBS=SBON?get("bl.sb",null):null,INFO="",FORM={},AUTHBUSY=false,sbRun=false,sbAgain=false,sbTimer=0,sbFails=0,sbNeedPull=false,sbRefreshing=null,ADM=null,ADMBUSY=false,ADMERR="",ADMAT=0,ADMNO=false,ADMQ={a:"",w:""},WLOK="",WLF={},WLFROM="intro";
 // Makes sure a saved login always has the two lists of items the server knew about at the last sync.
 if(SBS)SBS.known=Object.assign({saved:[],doing:[]},SBS.known);
 // sbNet: the sentence for no internet. SBMSG: turns Supabase's error codes into plain sentences, including the one
@@ -848,9 +850,9 @@ async function sbReq(path,o){o=o||{};let tok=await sbToken();if(!tok)return{ok:f
  // If the server says 401 (token rejected), force a refresh and try once more.
  if(r.status===401){tok=await sbToken(true);if(tok)r=await sbRaw(path,o,tok)}return r}
 /* the login is over (expired or signed out elsewhere): forget it and clear the personal data on this device. It stays in the account online. */
-// sbWipe(): clears the personal data from this device (answers, saved items, open cards, Admin numbers). It stays in
-// the account online.
-function sbWipe(){S.ans={};S.done=false;S.saved={};S.mine={};S.open={};S.compose=null;ck="";ADM=null;ADMBUSY=false;ADMERR="";ADMAT=0;ADMNO=false;ADMLIM=10;const u=users[S.me];if(u)delete u.ans}
+// sbWipe(): clears the personal data from this device (answers, saved items, open cards, Admin numbers and what was
+// typed in the Admin search boxes). It stays in the account online.
+function sbWipe(){S.ans={};S.done=false;S.saved={};S.mine={};S.open={};S.compose=null;ck="";ADM=null;ADMBUSY=false;ADMERR="";ADMAT=0;ADMNO=false;ADMQ={a:"",w:""};const u=users[S.me];if(u)delete u.ans}
 // sbEnded(msg): the login is over. Forgets it, wipes the personal data and shows the message on the log in screen.
 function sbEnded(msg){if(!SBS)return;SBS=null;sbSave();sbWipe();S.me=null;INFO=msg;if(S.stage==="app"||S.stage==="chpw")S.stage="login";render()}
 // sbOut(): logging out. Tells the server to end this login (without waiting for the answer), then forgets it and
@@ -1245,6 +1247,41 @@ const csvSafe=s=>{s=String(s==null?"":s).replace(/[\t\r\n]+/g," ").trim();return
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
  // If that is refused, falls back to a hidden text box and the old copy command. Gives true if it worked.
  try{const x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);const ok=document.execCommand("copy");x.remove();return ok}catch(e){return false}}
+// admHit(q,parts): true when every word typed in an Admin search box shows up somewhere in the texts of one row (a
+// name, an email and so on, in any capital letters). With nothing typed, every row matches.
+function admHit(q,parts){const w=String(q||"").toLowerCase().split(/\s+/).filter(Boolean);
+ // Nothing typed: everything matches.
+ if(!w.length)return true;
+ // Puts the row's texts together in lower case and checks each typed word against it.
+ const h=parts.filter(Boolean).join(" ").toLowerCase();return w.every(x=>h.includes(x))}
+// admRows(w): the rows of one Admin list that match its search box. w is "a" for accounts or "w" for the waitlist. An
+// account is searched by name, email, role and the school it put on the waitlist; a waitlist entry by school, email
+// and note.
+function admRows(w){const d=ADM||{},q=ADMQ[w];
+ if(w==="a")return(Array.isArray(d.accounts_list)?d.accounts_list:[]).filter(a=>admHit(q,[a.name,a.email,a.role,a.provider?"provider":"",a.wl_org]));
+ return(d.waitlist_rows||[]).filter(r=>admHit(q,[r.org,r.email,r.note]))}
+// admLine(w): the small line above a list. While someone is searching it says how many rows match. When nothing is
+// typed it says what can be searched. When the database holds more rows than the page loaded (the newest 500), it
+// adds that, and where the rest are.
+function admLine(w){const d=ADM||{},all=w==="a"?(d.accounts_list||[]):(d.waitlist_rows||[]),total=Number(w==="a"?d.accounts:d.waitlist)||all.length,q=ADMQ[w].trim(),
+  // t: the first sentence: the match count, or the hint.
+  t=q?`${admRows(w).length.toLocaleString()} of ${all.length.toLocaleString()} match.`:`Type part of ${w==="a"?"a name or an email":"a school, an email or a note"} to find one.`;
+ // Adds the "only the newest are loaded" sentence when it applies.
+ return total>all.length?`${t} Only the newest ${all.length.toLocaleString()} of ${total.toLocaleString()} are loaded here. ${w==="a"?"Everyone is in Supabase, Authentication, Users.":"The rest are in Supabase, Table Editor, waitlist."}`:t}
+// admTag(t): a small boxed tag, like "On the waitlist: ...". The text is escaped.
+const admTag=t=>`<span class="ad-t">${esc(t)}</span>`;
+// admAcc(a): one account: name, an "On the waitlist" tag if it applies, email, then role, joined date and last log in,
+// and whether the quiz is done. Everything typed by visitors goes through esc().
+const admAcc=a=>`<div class="ad-a"><b>${esc(a.name||"No name")}</b>${a.wl_org?admTag("On the waitlist: "+a.wl_org):""}<div class="em">${esc(a.email)}</div><div class="meta">${esc([a.role,a.provider&&a.role!=="Organizer"?"Provider":"","Joined "+fmt(a.created_at),"Last log in "+(a.last_login?fmt(a.last_login):"never"),a.quiz_done?"Quiz done":"No quiz yet"].filter(Boolean).join(" · "))}</div></div>`;
+// admWl(r): one waitlist entry: the school or organization, the date, the email (with a "Has an account" tag if it
+// applies) and the note. Everything typed by visitors goes through esc().
+const admWl=r=>`<div class="ad-w"><b>${esc(r.org)}</b><span class="meta">${esc(fmt(r.created_at))}</span><span class="em">${esc(r.email)}${r.has_account?admTag("Has an account"):""}</span>${r.note?`<span class="meta ad-nt">${esc(r.note)}</span>`:""}</div>`;
+// admList(w): what goes inside a scroll area: the rows that match the search box, or one plain line when none do (the
+// typed text is escaped).
+function admList(w){const r=admRows(w),q=ADMQ[w].trim();return r.length?r.map(w==="a"?admAcc:admWl).join(""):`<div class="empty">${q?`Nothing matches “${esc(q)}”.`:w==="a"?"No accounts yet.":"Nobody has joined yet."}</div>`}
+// admDraw(w): draws only the rows and the line above them again, so the search box keeps its cursor and its text while
+// someone types. The list jumps back to the top for each new search.
+function admDraw(w){const l=$("adm_"+w+"_list"),n=$("adm_"+w+"_n");if(l){l.innerHTML=admList(w);l.scrollTop=0}if(n)n.textContent=admLine(w)}
 // adminView(): the Admin page. d is the numbers from the database (ADM) and head is the heading with the signed-in
 // email.
 function adminView(){const d=ADM,head=`<div class="eyebrow">ADMIN</div><h1>Admin</h1><p class="mut">Only accounts on your admin list can see this page. You’re signed in as <b class="em">${esc(SBS&&SBS.email)}</b>.</p>`;
@@ -1259,18 +1296,15 @@ function adminView(){const d=ADM,head=`<div class="eyebrow">ADMIN</div><h1>Admin
   list=(a,f)=>a&&a.length?a.map(f).join(""):`<div class="empty">Nothing yet.</div>`,
   // rr(x): one row with a name and a number (used for Most saved, Schools and Grades).
   rr=x=>`<div class="ad-r"><span>${esc(x.name)}</span><b>${n(x.n)}</b></div>`,
-  // acc: the accounts list (null when the database's admin SQL is the older one without it). tg(t): a small tag.
-  acc=Array.isArray(d.accounts_list)?d.accounts_list:null,tg=t=>`<span class="ad-t">${esc(t)}</span>`,
-  // ar(a): one account: name, an "On the waitlist" tag if it applies, email, then role, joined date and last log in,
-  // and whether the quiz is done. Everything typed by visitors goes through esc().
-  ar=a=>`<div class="ad-a"><b>${esc(a.name||"No name")}</b>${a.wl_org?tg("On the waitlist: "+a.wl_org):""}<div class="em">${esc(a.email)}</div><div class="meta">${esc([a.role,a.provider&&a.role!=="Organizer"?"Provider":"","Joined "+fmt(a.created_at),"Last log in "+(a.last_login?fmt(a.last_login):"never"),a.quiz_done?"Quiz done":"No quiz yet"].filter(Boolean).join(" · "))}</div></div>`;
- // The page: Refresh and Open the app buttons, the six number boxes, the waitlist (with Copy emails and Copy as
- // spreadsheet), the accounts list (10 first, then Show more), the 14-day bar chart, and Most saved, Schools and
- // Grades. Every name and email is escaped so nobody can slip in HTML.
+  // acc: the accounts list (null when the database's admin SQL is the older one without it).
+  acc=Array.isArray(d.accounts_list)?d.accounts_list:null;
+ // The page: Refresh and Open the app buttons, the six number boxes, the waitlist (with Copy emails, Copy as
+ // spreadsheet, a search box and a scrolling list), the accounts (a search box and a scrolling list), the 14-day
+ // bar chart, and Most saved, Schools and Grades. Every name and email is escaped so nobody can slip in HTML.
  return head+`<div class="row ad-top"><button class="btn" data-act="admload"${ADMBUSY?" disabled":""}>${ADMBUSY?"Refreshing…":"Refresh"}</button><button class="btn" data-tab="Home">Open the app</button></div>
 <div class="ad-stats">${tiles.map(([l,v])=>`<div class="ad-s"><div class="ad-n">${n(v)}</div><div class="ad-l">${l}</div></div>`).join("")}</div>
-<section class="pnl"><h2>Waitlist (${n(d.waitlist)})</h2>${rows.length?`<div class="row"><button class="btn" data-act="admcopy" data-v="emails">Copy emails</button><button class="btn" data-act="admcopy" data-v="sheet">Copy as spreadsheet</button></div><p class="meta" id="admnote" role="status">${d.waitlist>rows.length?`Showing the newest ${n(rows.length)} of ${n(d.waitlist)}. The rest are in Supabase, Table Editor, waitlist.`:""}</p><div>${rows.map(r=>`<div class="ad-w"><b>${esc(r.org)}</b><span class="meta">${esc(fmt(r.created_at))}</span><span class="em">${esc(r.email)}${r.has_account?tg("Has an account"):""}</span>${r.note?`<span class="meta ad-nt">${esc(r.note)}</span>`:""}</div>`).join("")}</div>`:`<div class="empty">Nobody has joined yet.</div>`}</section>
-<section class="pnl"><h2>Accounts (${n(d.accounts)})</h2>${acc===null?`<p class="mut" style="margin:0">Names and emails aren’t turned on yet. Run the newest admin.sql in Supabase, then tap Refresh.</p>`:acc.length?`${d.accounts>acc.length?`<p class="meta">Showing the newest ${n(acc.length)} of ${n(d.accounts)}. Everyone is in Supabase, Authentication, Users.</p>`:""}<div>${acc.slice(0,ADMLIM).map(ar).join("")}</div>${acc.length>ADMLIM?`<div class="more2"><button class="btn" data-act="admmore">${acc.length-ADMLIM>MORE?`Show ${MORE} more · ${acc.length-ADMLIM} left`:`Show the last ${acc.length-ADMLIM}`}</button></div>`:""}`:`<div class="empty">No accounts yet.</div>`}</section>
+<section class="pnl"><h2>Waitlist (${n(d.waitlist)})</h2>${rows.length?`<div class="row"><button class="btn" data-act="admcopy" data-v="emails">Copy emails</button><button class="btn" data-act="admcopy" data-v="sheet">Copy as spreadsheet</button></div><p class="meta" id="admnote" role="status"></p><input class="ad-q" id="adm_q_w" type="search" value="${esc(ADMQ.w)}" placeholder="Search school, email or note" aria-label="Search the waitlist" aria-controls="adm_w_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_w_n" role="status">${esc(admLine("w"))}</p><div class="ad-sc" id="adm_w_list" tabindex="0" role="region" aria-label="Waitlist, scrollable list">${admList("w")}</div>`:`<div class="empty">Nobody has joined yet.</div>`}</section>
+<section class="pnl"><h2>Accounts (${n(d.accounts)})</h2>${acc===null?`<p class="mut" style="margin:0">Names and emails aren’t turned on yet. Run the newest admin.sql in Supabase, then tap Refresh.</p>`:acc.length?`<input class="ad-q" id="adm_q_a" type="search" value="${esc(ADMQ.a)}" placeholder="Search name or email" aria-label="Search accounts" aria-controls="adm_a_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_a_n" role="status">${esc(admLine("a"))}</p><div class="ad-sc" id="adm_a_list" tabindex="0" role="region" aria-label="Accounts, scrollable list">${admList("a")}</div>`:`<div class="empty">No accounts yet.</div>`}</section>
 <section class="pnl"><h2>New accounts, last 14 days</h2>${days.length?`<div class="ad-bars" role="img" aria-label="New accounts per day from ${esc(dd(days[0].day))} to today: ${days.map(x=>x.n).join(", ")}">${days.map(x=>`<i class="${x.n?"":"z"}" style="height:${x.n?Math.max(6,Math.round(x.n/mx*100)):3}%" title="${esc(dd(x.day))}: ${x.n}"></i>`).join("")}</div><div class="ad-ax"><span>${esc(dd(days[0].day))}</span><span>Today</span></div>`:`<div class="empty">Nothing yet.</div>`}</section>
 <div class="ad-two"><section class="pnl"><h2>Most saved</h2>${list(d.top_saved,t=>{const o=ALL.find(x=>x.id===t.opp_id);return rr({name:o?o.name:t.opp_id,n:t.n})})}</section><section class="pnl"><h2>Schools</h2>${list(d.schools,rr)}<h2 style="margin-top:22px">Grades</h2>${list(d.grades,rr)}</section></div>
 <p class="meta">${ADMAT?"Updated "+esc(new Date(ADMAT).toLocaleTimeString([],{timeStyle:"short"}))+". ":""}Accounts show name, email and dates. Nobody’s quiz answers or saved items are shown. <a href="https://supabase.com/dashboard/project/urotelcllngtcctheelb" target="_blank" rel="noopener">Open Supabase</a></p>`}
@@ -1646,15 +1680,17 @@ async function act(a,d){
   WLOK=e;WLF={};F({err:""})}
  // admload: the Admin page's Refresh button. Loads the numbers again.
  else if(a==="admload"){if(!sbAdmin())return;ADMERR="";admLoad();render()}
- // admmore: shows 20 more accounts on the Admin page.
- else if(a==="admmore"){if(!sbAdmin())return;ADMLIM+=MORE;render()}
- // admcopy: copies the waitlist, either just the emails or a spreadsheet (tab separated, each cell made safe by
- // csvSafe). rows: the waitlist rows. em: true when only the emails were asked for.
- else if(a==="admcopy"){const rows=(ADM&&ADM.waitlist_rows)||[];if(!rows.length)return;const em=d.v==="emails",
-   // t: the text to copy.
-   t=em?rows.map(r=>r.email).join(", "):["School or organization\tEmail\tNote\tJoined"].concat(rows.map(r=>[r.org,r.email,r.note,String(r.created_at).slice(0,10)].map(csvSafe).join("\t"))).join("\n");
-  // Copies it and shows "Copied N emails" (or tells the person to copy it by hand).
-  copyText(t).then(ok=>{const x=$("admnote");if(x)x.textContent=ok?`Copied ${rows.length} ${em?"email":"row"}${rows.length===1?"":"s"}.`:"Couldn’t copy. Select the text and copy it yourself."})}
+ // admcopy: copies the waitlist rows that match the search box (all of them when nothing is typed), either just the
+ // emails or a spreadsheet (tab separated, each cell made safe by csvSafe). rows: those waitlist rows. em: true when
+ // only the emails were asked for.
+ else if(a==="admcopy"){const rows=admRows("w"),em=d.v==="emails";
+  // Nothing to copy (no entry matches the search): says so.
+  if(!rows.length){const x=$("admnote");if(x)x.textContent="Nothing to copy: no entry matches your search.";return}
+  // t: the text to copy.
+  const t=em?rows.map(r=>r.email).join(", "):["School or organization\tEmail\tNote\tJoined"].concat(rows.map(r=>[r.org,r.email,r.note,String(r.created_at).slice(0,10)].map(csvSafe).join("\t"))).join("\n");
+  // Copies it and shows "Copied N emails" (and says when only the matches were copied), or tells the person to copy it
+  // by hand.
+  copyText(t).then(ok=>{const x=$("admnote");if(x)x.textContent=ok?`Copied ${rows.length} ${em?"email":"row"}${rows.length===1?"":"s"}${ADMQ.w.trim()?" matching your search":""}.`:"Couldn’t copy. Select the text and copy it yourself."})}
  // del: the Delete my account button.
  else if(a==="del"){
   // Online account: asks "Delete your account?" first, because it cannot be undone.
@@ -1771,10 +1807,12 @@ function init(){
   if(id==="grade"&&was!==isCollege()){if(!schoolKindOK())schoolClear();save();render()}});
  // While typing: quiz text answers are stored as they are typed (a new ZIP code also loads and re-sorts the school list).
  // The school search box updates its own little list. The waitlist boxes remember their text so a redraw keeps it.
- document.addEventListener("input",e=>{const t=e.target;if(t.dataset.id&&(t.tagName==="TEXTAREA"||t.type==="text")){S.ans[t.dataset.id]=t.value;save();if(t.dataset.id==="zip"){schoolWarm();schoolShow()}}else if(t.id==="sc_in")schoolType(t.value);else if(/^w_(org|email|note)$/.test(t.id||""))WLF[t.id.slice(2)]=t.value});
- // Escape ends the tour; the arrow keys, Enter and Escape work in the school search box; turning the phone or resizing
+ // The two Admin search boxes remember what was typed and redraw only their own list.
+ document.addEventListener("input",e=>{const t=e.target;if(t.dataset.id&&(t.tagName==="TEXTAREA"||t.type==="text")){S.ans[t.dataset.id]=t.value;save();if(t.dataset.id==="zip"){schoolWarm();schoolShow()}}else if(t.id==="sc_in")schoolType(t.value);else if(/^w_(org|email|note)$/.test(t.id||""))WLF[t.id.slice(2)]=t.value;else if(/^adm_q_[aw]$/.test(t.id||"")){ADMQ[t.id.slice(6)]=t.value;admDraw(t.id.slice(6))}});
+ // Escape ends the tour; the arrow keys, Enter and Escape work in the school search box; Enter in an Admin search box
+ // closes the phone keyboard so the list is in view; turning the phone or resizing
  // the window moves the tour card so it never covers what it points at
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TOUR!==null)tourEnd();if(e.target.id==="sc_in")schoolKey(e)});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TOUR!==null)tourEnd();if(e.target.id==="sc_in")schoolKey(e);if(e.key==="Enter"&&/^adm_q_[aw]$/.test(e.target.id||""))e.target.blur()});
  addEventListener("resize",()=>{if(TOUR!==null)tourDraw()});
  // The search box in the top bar: typing opens the Search tab (clearing it returns to Home) and redraws. It is filled
  // with any saved search.

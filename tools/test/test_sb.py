@@ -1149,7 +1149,7 @@ try:
     fake.ov_extra = {'waitlist': 1234}
     ctx, pg, errs, uid = adm_page(D, fake, adm=True)
     pg.wait_for_function(ADMOK, timeout=8000); w(pg, 300)
-    check('S19 when there are more entries than are listed, the page says so and where the rest are', pg.locator('#admnote').inner_text() == 'Showing the newest 2 of 1,234. The rest are in Supabase, Table Editor, waitlist.' and pg.locator('#main .pnl h2').first.inner_text() == 'Waitlist (1,234)', pg.locator('#admnote').inner_text())
+    check('S19 when there are more entries than are listed, the page says so and where the rest are', pg.locator('#adm_w_n').inner_text() == 'Type part of a school, an email or a note to find one. Only the newest 2 of 1,234 are loaded here. The rest are in Supabase, Table Editor, waitlist.' and pg.locator('#main .pnl h2').first.inner_text() == 'Waitlist (1,234)' and pg.locator('#admnote').inner_text() == '', pg.locator('#adm_w_n').inner_text())
     ctx.close()
     fake = Fake(); fake.sql = True; fake.add_user(BOSS, PW); fake.make_admin(BOSS); fake.add_waitlist('Solo School', 'solo@school.edu', None)
     ctx, pg, errs, uid = adm_page(D, fake, adm=True)
@@ -1203,7 +1203,7 @@ try:
     ACCS = "[...document.querySelectorAll('#main .ad-a')].map(e=>({name:e.querySelector('b').textContent,tag:e.querySelector('.ad-t')?e.querySelector('.ad-t').textContent:null,email:e.querySelector('.em').textContent,meta:e.querySelector('.meta').textContent}))"
     WLR = "[...document.querySelectorAll('#main .ad-w')].map(e=>({org:e.querySelector('b').textContent,email:e.querySelector('.em').firstChild.textContent,tag:e.querySelector('.em .ad-t')?e.querySelector('.em .ad-t').textContent:null}))"
     H2S = "[...document.querySelectorAll('#main .pnl h2')].map(h=>h.textContent)"
-    APNL = "(()=>{const p=[...document.querySelectorAll('#main .pnl')].find(x=>x.querySelector('h2').textContent.startsWith('Accounts'));return p?{text:p.innerText,note:p.querySelector('p.meta')?p.querySelector('p.meta').textContent:null,btn:p.querySelector('[data-act=admmore]')?p.querySelector('[data-act=admmore]').textContent:null}:null})()"
+    APNL = "(()=>{const p=[...document.querySelectorAll('#main .pnl')].find(x=>x.querySelector('h2').textContent.startsWith('Accounts'));if(!p)return null;const n=p.querySelector('#adm_a_n'),b=p.querySelector('#adm_a_list'),q=p.querySelector('#adm_q_a');return{text:p.innerText,note:n?n.textContent:null,more:p.querySelector('[data-act=admmore]')?1:0,box:b?{h:b.clientHeight,sh:b.scrollHeight,oy:getComputedStyle(b).overflowY}:null,q:q?q.value:null}})()"
     DT = r'\w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2}(?: [AP]M)?'
 
     fake = acct_world()
@@ -1226,37 +1226,137 @@ try:
     ds = store(pg)
     check('S20 the accounts list is not kept in the browser storage', all('nina@example.com' not in v and 'Wanda' not in v and 'noname@example.com' not in v for v in ds.values()), [k for k, v in ds.items() if 'nina@example.com' in v])
     check('S20 the whole page came from the one overview request', len(OVQ(fake)) == 1, len(OVQ(fake)))
-    check('S20 the Accounts tile and the list agree, and no "showing the newest" note is needed', pg.evaluate("document.querySelector('#main .ad-n').textContent") == '5' and pg.evaluate(APNL)['note'] is None, pg.evaluate(APNL))
+    PH5 = pg.evaluate("document.documentElement.scrollHeight")   # how tall the page is with 5 accounts
+    check('S20 the Accounts tile and the list agree, and the line above the list only says what can be searched (nothing is missing)', pg.evaluate("document.querySelector('#main .ad-n').textContent") == '5' and pg.evaluate(APNL)['note'] == 'Type part of a name or an email to find one.', pg.evaluate(APNL))
     foot = pg.locator('#main > p.meta').last.inner_text()
     check('S20 the footer says accounts show name, email and dates (not "counts only") and that quiz answers and saved items are never shown', 'Accounts show name, email and dates. Nobody’s quiz answers or saved items are shown.' in foot and 'counts only' not in foot, foot)
     check('S20 no page errors', errs == [], errs[:3])
     ctx.close()
 
-    # a long list: 10 first, then 20 more at a time, kept on Refresh, forgotten on log out
+    # a long list: every loaded account is in one box that stops growing and scrolls inside itself (no Show more)
     fake = acct_world(extra=55)
     ctx, pg, errs, uid = adm_page(D, fake, adm=True)
     pg.wait_for_function(ADMOK, timeout=8000); w(pg, 400)
     cnt = lambda: pg.locator('#main .ad-a').count()
-    btn = lambda: pg.evaluate(APNL)['btn']
-    check('S20 a long list starts with 10 accounts and a button that says how many are left', cnt() == 10 and btn() == 'Show 20 more · 50 left' and pg.evaluate(H2S)[1] == 'Accounts (60)', (cnt(), btn()))
-    pg.click('#main [data-act="admmore"]'); w(pg, 300)
-    check('S20 the button adds 20 more', cnt() == 30 and btn() == 'Show 20 more · 30 left', (cnt(), btn()))
-    pg.click('#main [data-act="admmore"]'); w(pg, 300)
-    check('S20 near the end it says "Show the last 10"', cnt() == 50 and btn() == 'Show the last 10', (cnt(), btn()))
-    pg.click('#main [data-act="admmore"]'); w(pg, 300)
-    check('S20 when everything is shown the button is gone, and no new request was made', cnt() == 60 and btn() is None and len(OVQ(fake)) == 1, (cnt(), btn(), len(OVQ(fake))))
+    ap = pg.evaluate(APNL)
+    check('S20 a long list puts every loaded account in the one box, and there is no Show more button', cnt() == 60 and ap['more'] == 0 and pg.evaluate(H2S)[1] == 'Accounts (60)', (cnt(), ap))
+    check('S20 the box stops growing (460 pixels or less on a computer) and scrolls inside itself', ap['box']['oy'] == 'auto' and 0 < ap['box']['h'] <= 460 and ap['box']['sh'] > ap['box']['h'], ap['box'])
+    PH60 = pg.evaluate("document.documentElement.scrollHeight")
+    check('S20 sixty accounts make the page no more than one box taller than five do', PH60 - PH5 <= 460, (PH60, PH5))
+    pg.evaluate("document.getElementById('adm_a_list').scrollTop=500"); w(pg, 100)
+    check('S20 the box can be scrolled', pg.evaluate("document.getElementById('adm_a_list').scrollTop") > 0)
+    pg.fill('#adm_q_a', 'bulk05'); w(pg, 150)
+    check('S20 a new search starts at the top of the list and finds the five matches', pg.evaluate("document.getElementById('adm_a_list').scrollTop") == 0 and cnt() == 5 and pg.locator('#adm_a_n').inner_text() == '5 of 60 match.', (cnt(), pg.locator('#adm_a_n').inner_text()))
     pg.click('#main [data-act="admload"]'); w(pg, 900)
-    check('S20 Refresh keeps the list as long as it was', cnt() == 60 and len(OVQ(fake)) == 2, (cnt(), len(OVQ(fake))))
+    check('S20 Refresh keeps what was typed and its matches', pg.input_value('#adm_q_a') == 'bulk05' and cnt() == 5 and len(OVQ(fake)) == 2, (pg.input_value('#adm_q_a'), cnt(), len(OVQ(fake))))
+    tab(pg, 'Settings'); tab(pg, 'Admin'); w(pg, 300)
+    check('S20 going to another page and back keeps the search too, without asking the server again', pg.input_value('#adm_q_a') == 'bulk05' and cnt() == 5 and len(OVQ(fake)) == 2, (pg.input_value('#adm_q_a'), cnt(), len(OVQ(fake))))
     tab(pg, 'Settings'); pg.click('#main [data-act="logout"]'); w(pg, 900)
-    check('S20 logging out forgets how much of the list was open and the list itself', pg.evaluate("ADMLIM") == 10 and 'bulk000@example.com' not in pg.content(), pg.evaluate("ADMLIM"))
+    check('S20 logging out forgets what was typed in the search boxes and the list itself', pg.evaluate("JSON.stringify(ADMQ)") == '{"a":"","w":""}' and 'bulk000@example.com' not in pg.content(), pg.evaluate("JSON.stringify(ADMQ)"))
     check('S20 no page errors', errs == [], errs[:3])
     ctx.close()
+
+    # the search box on Accounts
+    fake = acct_world()
+    ctx, pg, errs, uid = adm_page(D, fake, adm=True)
+    pg.wait_for_function(ADMOK, timeout=8000); w(pg, 400)
+    AQ = '#adm_q_a'
+    arows = lambda: pg.evaluate("[...document.querySelectorAll('#adm_a_list .ad-a .em')].map(e=>e.textContent)")
+    anote = lambda: pg.locator('#adm_a_n').inner_text()
+    def asearch(txt):
+        pg.fill(AQ, txt); w(pg, 120)
+        return arows()
+    qa = pg.evaluate("(()=>{const q=document.getElementById('adm_q_a'),l=document.getElementById('adm_a_list');return{type:q.type,label:q.getAttribute('aria-label'),ph:q.placeholder,val:q.value,ctl:q.getAttribute('aria-controls'),ac:q.getAttribute('autocomplete'),fs:getComputedStyle(q).fontSize,tab:l.tabIndex,role:l.getAttribute('role'),lab:l.getAttribute('aria-label')}})()")
+    check('S20 search: Accounts has a labelled search box (16 pixel text, so a phone does not zoom in) and a list box that can be tabbed into',
+          qa == {'type': 'search', 'label': 'Search accounts', 'ph': 'Search name or email', 'val': '', 'ctl': 'adm_a_list', 'ac': 'off', 'fs': '16px', 'tab': 0, 'role': 'region', 'lab': 'Accounts, scrollable list'}, qa)
+    check('S20 search: with nothing typed everyone is listed and the line says what can be searched', len(arows()) == 5 and anote() == 'Type part of a name or an email to find one.', (arows(), anote()))
+    n0 = len(fake.log); o0 = len(OVQ(fake))
+    pg.evaluate("window.__q=document.getElementById('adm_q_a')")
+    pg.click(AQ); pg.keyboard.type('wan'); w(pg, 200)
+    check('S20 search: typing letter by letter keeps the cursor in the same box and keeps every letter (the page is not redrawn)', pg.evaluate("document.activeElement.id") == 'adm_q_a' and pg.input_value(AQ) == 'wan' and pg.evaluate("window.__q===document.getElementById('adm_q_a')"), (pg.evaluate("document.activeElement.id"), pg.input_value(AQ)))
+    check('S20 search: "wan" finds Wanda only, and the line counts the matches', arows() == ['wanda@example.com'] and anote() == '1 of 5 match.', (arows(), anote()))
+    check('S20 search: typing makes no request to the server', len(fake.log) == n0 and len(OVQ(fake)) == o0, (len(fake.log) - n0, len(OVQ(fake)) - o0))
+    check('S20 search: capital letters do not matter, and part of an email works', asearch('NINA@EX') == ['nina@example.com'], arows())
+    check('S20 search: every word has to match, and the words can be in different fields (role and name)', asearch('student nina') == ['nina@example.com'] and asearch('student wanda') == [], arows())
+    check('S20 search: the role is searchable, and the list stays newest first', asearch('teacher') == ['wanda@example.com', BOSS], arows())
+    check('S20 search: the school an account typed on the waitlist is searchable', asearch('lincoln') == ['wanda@example.com'], arows())
+    check('S20 search: "provider" finds the provider account', asearch('provider') == ['wanda@example.com'], arows())
+    check('S20 search: extra spaces are ignored', asearch('   wan   wait  ') == ['wanda@example.com'], arows())
+    r = asearch('zzz')
+    check('S20 search: when nothing matches it says so in plain words and counts 0', r == [] and pg.locator('#adm_a_list .empty').inner_text() == 'Nothing matches “zzz”.' and anote() == '0 of 5 match.', (r, anote()))
+    d0 = len(DIALOGS)
+    r = asearch('<img src=x onerror=window.__xss3=1>')
+    check('S20 search: what is typed is shown as plain text, never as HTML, and nothing runs', r == [] and pg.locator('#adm_a_list img').count() == 0 and pg.evaluate("window.__xss3") is None and len(DIALOGS) == d0 and '<img' in pg.locator('#adm_a_list .empty').inner_text(), pg.locator('#adm_a_list').inner_text())
+    check('S20 search: an email made of HTML characters is found by those characters and shown as text', asearch('<u>') == ['<u>xss</u>@example.com'] and pg.locator('#adm_a_list u').count() == 0 and pg.evaluate("window.__xss2") is None, arows())
+    check('S20 search: clearing the box brings everyone back', len(asearch('')) == 5 and anote() == 'Type part of a name or an email to find one.', (arows(), anote()))
+    pg.click(AQ); pg.keyboard.type('wan'); pg.keyboard.press('Enter'); w(pg, 200)
+    check('S20 search: Enter closes the phone keyboard (the box loses focus) and keeps the text and the matches', pg.evaluate("document.activeElement.id") != 'adm_q_a' and pg.input_value(AQ) == 'wan' and arows() == ['wanda@example.com'], (pg.evaluate("document.activeElement.id"), pg.input_value(AQ)))
+    pg.click('#main [data-act="admload"]'); w(pg, 900)
+    check('S20 search: Refresh keeps the typed text and its matches', pg.input_value(AQ) == 'wan' and arows() == ['wanda@example.com'] and len(OVQ(fake)) == o0 + 1, (pg.input_value(AQ), arows()))
+    check('S20 search: the Accounts search does not change the waitlist list', pg.locator('#adm_w_list .ad-w').count() == 2 and pg.input_value('#adm_q_w') == '', pg.locator('#adm_w_list .ad-w').count())
+    check('S20 search: what was typed is not kept in the browser storage', all('wan' != v for v in store(pg).values()) and 'adm_q' not in str(store(pg)), list(store(pg).keys()))
+    check('S20 search: no page errors', errs == [], errs[:3])
+    ctx.close()
+
+    # the search box on the Waitlist, and Copy buttons that copy what the search shows
+    fake = admin_world()
+    ctx, pg, errs, uid = adm_page(D, fake, adm=True)
+    pg.wait_for_function(ADMOK, timeout=8000); w(pg, 400)
+    WQ = '#adm_q_w'
+    wrows = lambda: pg.evaluate("[...document.querySelectorAll('#adm_w_list .ad-w b')].map(e=>e.textContent)")
+    wnote = lambda: pg.locator('#adm_w_n').inner_text()
+    def wsearch(txt):
+        pg.fill(WQ, txt); w(pg, 120)
+        return wrows()
+    qw = pg.evaluate("(()=>{const q=document.getElementById('adm_q_w'),l=document.getElementById('adm_w_list');return{type:q.type,label:q.getAttribute('aria-label'),ph:q.placeholder,ctl:q.getAttribute('aria-controls'),tab:l.tabIndex,role:l.getAttribute('role'),lab:l.getAttribute('aria-label'),oy:getComputedStyle(l).overflowY}})()")
+    check('S20 search: the Waitlist has its own labelled search box and a scrolling list box', qw == {'type': 'search', 'label': 'Search the waitlist', 'ph': 'Search school, email or note', 'ctl': 'adm_w_list', 'tab': 0, 'role': 'region', 'lab': 'Waitlist, scrollable list', 'oy': 'auto'}, qw)
+    check('S20 search: with nothing typed all four entries are listed, newest first, and the line says what can be searched', wrows() == ['Maple Middle', '=cmd|" /C calc"!A1', '<i>Evil</i> Academy', 'Lincoln High'] and wnote() == 'Type part of a school, an email or a note to find one.', (wrows(), wnote()))
+    check('S20 search: it finds a school by part of its name', wsearch('maple') == ['Maple Middle'] and wnote() == '1 of 4 match.', (wrows(), wnote()))
+    check('S20 search: it finds an entry by words in its note', wsearch('40 clubs') == ['Lincoln High'], wrows())
+    check('S20 search: it finds an entry by part of its email', wsearch('formula@') == ['=cmd|" /C calc"!A1'], wrows())
+    d0 = len(DIALOGS)
+    check('S20 search: odd text in a school name and a note is found, shown as plain text, and nothing runs', wsearch('evil') == ['<i>Evil</i> Academy'] and pg.locator('#adm_w_list i').count() == 0 and pg.locator('#adm_w_list img').count() == 0 and pg.evaluate("window.__xss") is None and len(DIALOGS) == d0, wrows())
+    r = wsearch('zzz')
+    check('S20 search: when nothing matches the waitlist says so', r == [] and pg.locator('#adm_w_list .empty').inner_text() == 'Nothing matches “zzz”.' and wnote() == '0 of 4 match.', (r, wnote()))
+    check('S20 search: the Waitlist search does not change the Accounts list', pg.locator('#adm_a_list .ad-a').count() == 5 and pg.input_value('#adm_q_a') == '', pg.locator('#adm_a_list .ad-a').count())
+    pg.evaluate("window.__clip=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__clip.push(t);return Promise.resolve()}},configurable:true})")
+    pg.click('[data-act="admcopy"][data-v="emails"]'); w(pg, 300)
+    check('S20 search: with nothing matching, Copy says so and copies nothing', pg.locator('#admnote').inner_text() == 'Nothing to copy: no entry matches your search.' and pg.evaluate("window.__clip") == [], (pg.locator('#admnote').inner_text(), pg.evaluate("window.__clip")))
+    wsearch('maple')
+    pg.click('[data-act="admcopy"][data-v="emails"]'); w(pg, 300)
+    check('S20 search: Copy emails copies only the emails that match, and says so', pg.evaluate("window.__clip") == ['office@maple.org'] and pg.locator('#admnote').inner_text() == 'Copied 1 email matching your search.', (pg.evaluate("window.__clip"), pg.locator('#admnote').inner_text()))
+    wsearch('o')
+    pg.click('[data-act="admcopy"][data-v="sheet"]'); w(pg, 300)
+    lines = pg.evaluate("window.__clip")[-1].split('\n')
+    check('S20 search: Copy as spreadsheet copies the header and only the matching rows', lines[0] == 'School or organization\tEmail\tNote\tJoined' and len(lines) == 1 + len(wrows()) and 'Maple Middle' in lines[1], (lines, wrows()))
+    wsearch('')
+    pg.click('[data-act="admcopy"][data-v="emails"]'); w(pg, 300)
+    check('S20 search: with the box empty Copy emails copies all four, with no "matching" words', pg.evaluate("window.__clip")[-1] == 'office@maple.org, formula@test.org, x@evil.test, principal@lincoln.edu' and pg.locator('#admnote').inner_text() == 'Copied 4 emails.', (pg.evaluate("window.__clip")[-1], pg.locator('#admnote').inner_text()))
+    check('S20 search: no page errors', errs == [], errs[:3])
+    ctx.close()
+
+    # the search box and the list box fit the screen at every size, in light and dark
+    for label, vp, scheme in [('desktop-light', D, 'light'), ('desktop-dark', D, 'dark'), ('phone-light', P, 'light'), ('phone-dark', P, 'dark'), ('narrow-light', {'width': 320, 'height': 700}, 'light')]:
+        fake = acct_world(extra=55)
+        LONGE = 'a-really-long-address-' + 'x' * 50 + '@a-very-long-district-name.example.k12.tx.us'
+        fake.add_user(LONGE, PW, {'name': 'Verylongname' * 12, 'role': 'Teacher', 'provider': True, 'org': 'Org'})
+        ctx, pg, errs, uid = adm_page(vp, fake, adm=True, state=dict(APP, tab='Admin', theme='auto' if scheme == 'dark' else 'light'), scheme=scheme)
+        pg.wait_for_function(ADMOK, timeout=8000); w(pg, 400)
+        g = pg.evaluate("(()=>{const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return{l:b.left,r:b.right,h:b.height}};return{sw:document.documentElement.scrollWidth,iw:innerWidth,ih:innerHeight,q:r('adm_q_a'),box:r('adm_a_list'),wq:r('adm_q_w'),wbox:r('adm_w_list')}})()")
+        cap = min(460, 0.62 * g['ih']) + 2
+        check(f'S20 search {label}: the search boxes and list boxes fit the screen width, the search box is tall enough to tap, the list box never passes its limit, and nothing scrolls sideways',
+              g['sw'] <= g['iw'] and all(g[k]['l'] >= 0 and g[k]['r'] <= g['iw'] + 1 for k in ('q', 'box', 'wq', 'wbox')) and g['q']['h'] >= 40 and g['box']['h'] <= cap and g['wbox']['h'] <= cap, g)
+        pg.fill('#adm_q_a', 'bulk'); w(pg, 150)
+        pg.evaluate("document.getElementById('adm_q_a').scrollIntoView({block:'start'})"); w(pg, 100)
+        pg.screenshot(path=f'{SP}/shots/admin-search-{label}.png')
+        check(f'S20 search {label}: no page errors', errs == [], errs[:3])
+        ctx.close()
 
     # more accounts than the list holds
     fake = acct_world(); fake.ov_extra = {'accounts': 1234, 'daily': daily(DAYS)}
     ctx, pg, errs, uid = adm_page(D, fake, adm=True)
     pg.wait_for_function(ADMOK, timeout=8000); w(pg, 300)
-    check('S20 when there are more accounts than are listed, the page says so and where to find everyone', pg.evaluate(H2S)[1] == 'Accounts (1,234)' and pg.evaluate(APNL)['note'] == 'Showing the newest 5 of 1,234. Everyone is in Supabase, Authentication, Users.', pg.evaluate(APNL))
+    check('S20 when there are more accounts than are listed, the page says so and where to find everyone', pg.evaluate(H2S)[1] == 'Accounts (1,234)' and pg.evaluate(APNL)['note'] == 'Type part of a name or an email to find one. Only the newest 5 of 1,234 are loaded here. Everyone is in Supabase, Authentication, Users.', pg.evaluate(APNL))
     ctx.close()
 
     # admin.sql from before the accounts list: the page says what to do and everything else still works
