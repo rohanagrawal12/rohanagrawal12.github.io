@@ -1,4 +1,6 @@
 // Records the Bulletin demo from the live index.html in full HD (1280x720 page at a real 1.5x device scale = 1920x1080).
+// It follows the guest path of the current app: welcome page, the account step (Continue as a guest), the quiz with the school
+// search box, Home, the School, Community and Explore tabs, one opened card, saving it and My Activities.
 // Frames are Chrome screenshots with their real timestamps; compose.py builds the video, cut.py makes the short versions.
 // Usage (from the repo folder):  node tools/demo/record.js /path/to/new-frames-folder
 const { chromium } = require('playwright');
@@ -13,6 +15,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now() / 1000;
 
 const ANS = {
+  grade: '10th grade',
+  zip: '77095',
+  school: 'the village', // typed in the school search box; the first match is The Village School
   learn: 'Biology and how the human body works',
   learn2: 'How doctors use research to help people',
   free: 'Chess, drawing and walking my dog',
@@ -140,18 +145,39 @@ const CURSOR_INIT = () => {
     await moveTo(300, 300, 700); await sleep(500); await moveTo(800, 500, 700); await sleep(800);
     mark('end');
   } else {
-    // ---- A. welcome screen with the video box
+    // ---- A. welcome page 1 (the Home slide), then Take the quiz
     mark('welcome');
-    await sleep(2200);
-    await click(act('quiz'), { ms: 900, scroll: false });
+    await sleep(2400);
+    await click(act('start'), { ms: 900, scroll: false });
     await sleep(500);
 
-    // ---- B. quiz page 1
+    // ---- B. the account step: continue as a guest
+    mark('account');
+    await sleep(1500);
+    await click(act('guest'), { ms: 800, scroll: false });
+    await sleep(500);
+
+    // ---- C. the quiz step: one big Take the quiz button
+    mark('prompt');
+    await sleep(1200);
+    await click(act('quiz'), { ms: 800, scroll: false });
+    await sleep(500);
+
+    // ---- D. quiz page 1: grade, ZIP code and the school search box
     mark('quiz1');
     await sleep(900);
-    const sels = page.locator('select');
-    await click(sels.nth(0), { ms: 800, real: false }); await sleep(200); await sels.nth(0).selectOption('10th grade'); await sleep(450);
-    await click(sels.nth(1), { ms: 600, real: false }); await sleep(200); await sels.nth(1).selectOption('The Village School'); await sleep(500);
+    const grade = page.locator('select').first();
+    await click(grade, { ms: 800, real: false }); await sleep(200); await grade.selectOption(ANS.grade); await sleep(450);
+    await type(page.locator('input[data-id="zip"]'), ANS.zip, 90);
+    // click the school box, then park the pointer beside the page while typing so it does not highlight rows in the list
+    await click(page.locator('#sc_in'));
+    await moveTo(1030, 150, 500);
+    await page.keyboard.type(ANS.school, { delay: 75 });
+    await sleep(260);
+    await page.waitForSelector('#sc_list li', { state: 'visible', timeout: 8000 });
+    await sleep(900);
+    await click(page.locator('#sc_list li').first(), { ms: 650 });
+    await sleep(700);
     await click(act('next'), { ms: 700 });
     await sleep(500);
 
@@ -189,6 +215,8 @@ const CURSOR_INIT = () => {
     await click(sk('Leading & organizing', 'g', 4), { ms: 500 });
     await click(sk('Leading & organizing', 'i', 4), { ms: 450 });
     await sleep(400);
+    // the first-login tour would put a small card over Home, so mark it as seen before the matches show
+    await page.evaluate(() => { S.toured = true; save(); });
     mark('see_matches_click');
     await click(act('next'), { ms: 700 });
 
@@ -196,8 +224,18 @@ const CURSOR_INIT = () => {
     mark('loading');
     await page.waitForFunction(() => S.stage === 'app', null, { timeout: 15000 });
     mark('results');
-    await sleep(900);
+    await sleep(1500);
+    // Home: scroll down to the top matches, then back up
+    mark('home_scroll');
+    await smoothScrollTo(430, 1700);
+    await sleep(700);
+    mark('home_up');
+    await smoothScrollTo(0, 900);
+    await sleep(400);
     // clubs, then volunteer spots, then programs, then back to the clubs with their match levels
+    mark('school');
+    await click(tab('School'), { ms: 800, scroll: false });
+    await sleep(1500);
     mark('community');
     await click(tab('Community'), { ms: 800, scroll: false });
     await sleep(1300);
