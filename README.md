@@ -31,7 +31,7 @@ It is set by `const VIDEO=` near the top of the script in `index.html`. It accep
 ## Supabase
 1. In the Supabase project, open SQL Editor, click New query, paste the SQL code from `supabase/schema.sql` (the code, not the file name) and click Run. Five tables appear under Table Editor.
 2. The site address and the publishable (anon) key are in `index.html` as `SB_URL` and `SB_KEY`. They are public by design. Never share or commit the secret or service_role key.
-3. The site talks to Supabase with plain `fetch` calls, no library. In Supabase under Authentication, keep Email on and "Confirm email" off until custom email sending is set up (the built-in email service only sends 2 emails an hour to team members).
+3. The site talks to Supabase with plain `fetch` calls, no library. In Supabase under Authentication, keep Email on. The live project sends its own email through Resend and has "Confirm email" on: a new account types a code that is emailed to it, so the "Confirm sign up" email template must contain `{{ .Token }}`. In a new project, set up custom email sending before turning "Confirm email" on, because the built-in email service only sends 2 emails an hour to team members.
 
 ## Custom domain
 In GitHub: Settings > Pages > Custom domain. At the domain registrar, add four A records (185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153) and a `www` CNAME to the github.io address. Turn on Enforce HTTPS once it is available.
