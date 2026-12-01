@@ -36,11 +36,12 @@ The project says which schools to keep: public schools that offer any of grades 
 
 * keeps only lines with a 5-digit ZIP code and a two-letter state (two foreign schools were dropped), and removes control characters and `<` `>`;
 * tidies names (extra spaces, a lowercase "the" at the start, ALL CAPS names turned into normal capitals);
+* writes the short forms in high school names out in full (added 2026-11-30: "Reedy H S" became "Reedy High School", "Acad" became "Academy"; 3,300 names changed, no two schools merged). Reason: a student types "high school", and the search only finds words that start with what was typed, so a school called "H S" was never found. The rules are in `ABBR` and `expand_name` in `make_schools.py`: whole words only, never a word joined to another with a hyphen, and a lone "Jr" is left alone because it can be part of a person's name ("Martin Luther King Jr High"). Colleges are not touched, their names already come in full;
 * keeps one line when the same name, city, state and ZIP appear twice, the biggest one (163 were merged; The Village School in Houston was listed twice);
 * keeps only web addresses that are a plain domain name and writes them as `https://domain`;
 * stops with an error if The Village School in Houston is missing, because the app relies on finding it.
 
-Some names are cut off at 60 letters, as in the source ("Information Technology & Software Engineering Magnet High Sc").
+Some names are cut off at 60 letters, as in the source ("Information Technology & Software Engineering Magnet High Sc"). A few names still have short forms that were left on purpose because they could mean two things ("St" is Saint or Street, "Ed" is Education or a first name).
 
 ## Making the files again
 
@@ -51,3 +52,5 @@ python3 -I tools/data/make_schools.py path/to/us_high_schools.json path/to/us_in
 ```
 
 Add `--check` to see the numbers without writing anything. Run `python3 tools/test/test_school.py` afterwards: its D1 checks look at these files.
+
+To write the names out in full in the files that are already here, without the two source files: `python3 -I tools/data/make_schools.py --reclean` (running it twice changes nothing). It is what was done on 2026-11-30.

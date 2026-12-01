@@ -5,6 +5,7 @@ Run it from the repo folder, with the two input files (see "Where the input come
 
     python3 -I tools/data/make_schools.py us_high_schools.json us_institutions.json          # writes the files
     python3 -I tools/data/make_schools.py us_high_schools.json us_institutions.json --check  # only checks, writes nothing
+    python3 -I tools/data/make_schools.py --reclean   # no input files: tidies the names already in data/schools/ (see expand_name)
 
 It writes, into data/schools/ (replacing what is there):
   z0.json ... z9.json   US high schools (public and private), split by the first digit of the school's ZIP code, so a
@@ -27,6 +28,8 @@ The source says which schools to keep: public schools that offer any of grades 9
 What this script does to the input (it is third-party data, so it is cleaned and checked, never trusted):
   - keeps only lines with a 5-digit ZIP code and a two-letter state, and drops control characters and < >
   - tidies the names: extra spaces, a lowercase "the" at the start, ALL CAPS names turned into normal capitals
+  - writes the short forms in high school names out in full ("Reedy H S" -> "Reedy High School", "Acad" -> "Academy"),
+    because a student types "high school" and the search only finds words that start with what was typed
   - keeps one line when the same name, city, state and ZIP appear twice (the biggest one)
   - keeps only web addresses that are a plain domain name, and writes them as https://domain
 It then prints the numbers and stops with an error if something is not as expected (for example if The Village School in
@@ -77,6 +80,51 @@ def caps_to_title(s):
     return "".join(out)
 
 
+# Short forms in school names and what they stand for. Each rule is (what to find, what to write). They only touch whole
+# words (and never a word joined to another by a hyphen, like the "Hs" in "Hs-adv"), and they leave "Jr" and "Sr" alone
+# unless they come as a pair ("Jr/Sr") or just before "High", because "Jr" can also be part of a person's name.
+_W = r"(?<![\w-])"           # not in the middle of a word or after a hyphen
+_E = r"(?![\w-])"            # not followed by more of the word or a hyphen
+ABBR = [
+    # junior-senior and senior high schools written as one short word
+    (re.compile(_W + r"J[ -]?SHS" + _E), "Junior-Senior High School"),
+    (re.compile(_W + r"SHS" + _E), "Senior High School"),
+    # "Jr/Sr", "Jr./Sr.", "Jr-sr", "Jr and Sr", "Jr, Sr": both words written out, the slash or hyphen kept as a slash
+    (re.compile(_W + r"Jr\.?(\s*[/-]\s*|\s+and\s+|\s*&\s*|\s*,\s*)Sr\.?" + _E, re.I),
+     lambda m: "Junior" + ("/" if m.group(1).strip() in ("/", "-") else m.group(1)) + "Senior"),
+    # "Sr. High" (a lone "Jr" is left alone: "Martin Luther King Jr High" is a person's name, not a junior high)
+    (re.compile(_W + r"Sr\.?(?=\s+High)"), "Senior"),
+    # H S, H.S., Hs, HS: high school
+    (re.compile(_W + r"(?:H\.\s?S\.?|H S|Hs|HS)" + _E), "High School"),
+    # one word each
+    (re.compile(_W + r"Schl?\.?" + _E), "School"),
+    (re.compile(_W + r"Acads\.?" + _E), "Academies"),
+    (re.compile(_W + r"Acad\.?" + _E), "Academy"),
+    (re.compile(_W + r"C(?:n|t)tr\.?" + _E), "Center"),
+    (re.compile(_W + r"Chtr\.?" + _E), "Charter"),
+    (re.compile(_W + r"Comm\.?" + _E), "Community"),
+    (re.compile(_W + r"Int(?:'|\u2019)?l\.?" + _E), "International"),
+    (re.compile(_W + r"Lrn(?:g)?\.?" + _E), "Learning"),
+    (re.compile(_W + r"Elem\.?" + _E), "Elementary"),
+    (re.compile(_W + r"Dist\.?" + _E), "District"),
+    (re.compile(_W + r"Inst\.?" + _E), "Institute"),
+    (re.compile(_W + r"Educ\.?" + _E), "Education"),
+]
+
+
+def expand_name(name):
+    """A high school's name with its short forms written out: 'Reedy H S' -> 'Reedy High School', 'Nashville Comm High
+    School' -> 'Nashville Community High School'. Colleges are not touched (their names come in full)."""
+    out = name
+    for pat, rep in ABBR:
+        out = pat.sub(rep, out)
+    # "High School High School" can happen when a name already said it ("Central High Sch Hs"): say it once.
+    out = re.sub(r"\b(High School)(?:\s+\1)+\b", r"\1", out)
+    # "Central High Hs" would become "Central High High School": say "High" once.
+    out = re.sub(r"\bHigh High School\b", "High School", out)
+    return re.sub(r"\s+", " ", out).strip()
+
+
 def tidy(s, limit, caps=True):
     """Cleans one text field: no control characters or angle brackets, one space between words, capitals fixed (not for
     an alias like UCLA, which is meant to be in capitals)."""
@@ -110,7 +158,7 @@ def build_high_schools(rows):
     """The high school lines grouped by the first digit of the ZIP code: {"0": [...], ..., "9": [...]}."""
     best, skipped = {}, 0
     for r in rows:
-        name, city = tidy(r.get("name"), 80), tidy(r.get("city"), 40)
+        name, city = expand_name(tidy(r.get("name"), 80))[:100], tidy(r.get("city"), 40)
         state, zip_ = str(r.get("state") or "").strip(), str(r.get("zip") or "").strip()
         kind = {"PUBLIC": "p", "PRIVATE": "r"}.get(r.get("type"))
         if not (name and city and kind and re.fullmatch(r"[A-Z]{2}", state) and re.fullmatch(r"\d{5}", zip_)):
@@ -156,7 +204,35 @@ def dump(lines):
     return json.dumps(lines, ensure_ascii=False, separators=(",", ":"))
 
 
+def reclean():
+    """Writes the names already in data/schools/z0.json ... z9.json out in full (see expand_name), keeping the order of
+    the lines and the one line per name, city, state and ZIP code. Used when the original input files are not at hand."""
+    changed, dropped = 0, 0
+    for d in range(10):
+        path = os.path.join(OUT, "z%d.json" % d)
+        with open(path, encoding="utf-8") as f:
+            lines = json.load(f)
+        seen, out = set(), []
+        for line in lines:
+            new = expand_name(line[0])[:100]
+            if new != line[0]:
+                changed += 1
+            line = [new] + line[1:]
+            k = key(line[0], line[1], line[2], line[3])
+            # Two lines that became the same school: keep the first one (the bigger one, since lines are sorted that way).
+            if k in seen:
+                dropped += 1
+                continue
+            seen.add(k)
+            out.append(line)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(dump(out))
+    print("names written out in full: %d, lines that became the same school and were merged: %d" % (changed, dropped))
+
+
 def main():
+    if "--reclean" in sys.argv:
+        return reclean()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 2:
         raise SystemExit(__doc__)
