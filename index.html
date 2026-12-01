@@ -126,8 +126,8 @@ input[type=text],input[type=email],input[type=password],input[type=url],textarea
 @media(max-width:380px){.w-nn{display:none}}
 /* Big, tight headlines. There is one h1 on each page. The h2 and h3 are for the sections under it. */
 .sl2 h1{font-size:clamp(42px,11.5vw,80px);line-height:1;letter-spacing:-.035em;margin:14px 0 18px;text-wrap:balance}.sl2 h2{font-size:clamp(28px,7.4vw,48px);line-height:1.06;letter-spacing:-.03em;margin:10px 0 14px;text-wrap:balance}.sl2 h3{font-size:19px;line-height:1.25;margin:0 0 6px}.sl2 :where(p){margin:0 0 14px}
-/* The first paragraph under a headline (.w-lead), the small gray line (.w-fine) and the small label above a headline (.cap). */
-.w-lead{font-size:clamp(18px,4.8vw,22px);line-height:1.45;max-width:560px;text-wrap:pretty}.w-fine{font-size:14px;color:var(--mu);margin:14px 0 0}.cap{font-size:12px;font-weight:800;letter-spacing:.2em}
+/* The first paragraph under a headline (.w-lead; a second one right after it, like the About us story, gets a little space above it), the small gray line (.w-fine) and the small label above a headline (.cap). */
+.w-lead{font-size:clamp(18px,4.8vw,22px);line-height:1.45;max-width:560px;text-wrap:pretty}.w-lead+.w-lead{margin-top:14px}.w-fine{font-size:14px;color:var(--mu);margin:14px 0 0}.cap{font-size:12px;font-weight:800;letter-spacing:.2em}
 /* The top of page 1: the words on one side and two real pictures of the app on the other (one under the other on a phone). */
 .w-hero{display:grid;gap:36px;align-items:center;padding-top:30px}@media(min-width:900px){.w-hero{grid-template-columns:1.1fr .9fr;gap:56px;padding-top:64px}}
 /* A picture of the app (.w-shot) has a thin outline. Two of them sit side by side, the second a little lower (.w-pair). */
@@ -152,6 +152,12 @@ input[type=text],input[type=email],input[type=password],input[type=url],textarea
 /* The bottom tab bar is hidden on computers. Animations are switched off when the device asks for less motion or */
 /* Settings turns animation off. */
 .bn{display:none}[data-anim="off"] *{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){[data-anim="auto"] *{animation:none!important;transition:none!important}}
+/* Small movements (added 2026-11-30, after a friend said pages "just snap"). A page fades in when you change tabs, quiz pages, welcome pages or Activity sections (render() adds .pgin for a moment), the tour card fades in, the tabs ease their underline, and buttons press down a little when tapped. Only fades and a tiny press, nothing slides, so the tour ring is always in the right place. Settings > animation off, or a device set to reduce motion, turns all of it off through the rules just above. */
+@keyframes pgin{from{opacity:0}to{opacity:1}}
+.pgin,.tour{animation:pgin .22s ease-out both}
+#nav button,.bn button{transition:opacity .15s ease,border-color .15s ease}
+.btn,.optc,.chp,.bm,.ht,.cta2,.gb,.ha{transition:transform .08s ease}
+.btn:active,.optc:active,.chp:active,.bm:active,.ht:active,.cta2:active,.gb:active,.ha:active{transform:scale(.97)}
 /* On screens up to 900 px wide the search box and the tabs shrink. */
 @media(max-width:900px){.sr{flex-basis:200px;width:200px}#nav{gap:0}}
 /* On phones (up to 760 px): the header wraps, the tabs leave the top (the bottom bar replaces them), the page */
@@ -167,6 +173,8 @@ input[type=text],input[type=email],input[type=password],input[type=url],textarea
 .mm{white-space:nowrap}
 /* On phones the list is one column with tighter padding. */
 @media(max-width:760px){.lst{grid-template-columns:1fr}.meter{width:60px}.it2{padding:18px}.it2 .foot{gap:10px}}
+/* On very narrow phones (under 350 px) the match level and the Explore button do not fit side by side, so the button drops to its own line, on the right. Before this, a card was wider than a 320 px screen and its right edge was cut off. */
+@media(max-width:349px){.it2 .foot{flex-wrap:wrap;row-gap:10px}.it2 .foot .btn{margin-left:auto}}
 /* The one-line short description (cut off with dots) and the centered Show more row (.more2). */
 .ds.one{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut)}.more2{text-align:center;margin:26px 0 8px}
 /* On computers the list items get more padding. */
@@ -260,6 +268,10 @@ h1,h2,h3{font-family:inherit;letter-spacing:-.02em}h1,h2{font-weight:800}h3{font
 @media(max-width:760px){.ad-two{grid-template-columns:minmax(0,1fr)}.ad-w{grid-template-columns:minmax(0,1fr)}.ad-w .meta{text-align:left;order:3}.ad-w .ad-nt{order:2}}
 /* Admin page: one account in the accounts list, and its small tag. */
 .ad-a{padding:12px 0;border-bottom:1px solid var(--line)}.ad-a:last-child{border-bottom:0}.ad-a b,.ad-a .em{overflow-wrap:anywhere}.ad-a .meta{margin-top:2px}.ad-t{display:inline-block;margin-left:8px;padding:0 8px;border:1.5px solid var(--line);border-radius:6px;font-size:12px;font-weight:700;line-height:1.7;color:var(--mut);vertical-align:1px;overflow-wrap:anywhere}
+/* Admin page: one feedback message: the date, the page it came from, the email if one was given, then the message in the person's own words with the line breaks kept. */
+.ad-f{padding:12px 0;border-bottom:1px solid var(--line)}.ad-f:last-child{border-bottom:0}.ad-fh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.ad-fh .meta{margin:0}.ad-fh .ad-t{margin-left:0}.ad-fm{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* The quiet "Send feedback" line at the bottom of every page in the app, and the same link in the footer of the welcome pages. */
+.fbl{margin:40px 0 4px;text-align:center;font-size:14px;color:var(--mut)}.w-foot .lk{font-size:14px;color:inherit}
 /* Admin page: the search boxes, and the scrolling box that holds a list. It stops growing at 460 pixels (or 62% of the screen, if that is less) and scrolls inside itself. */
 .ad-q{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:16px;-webkit-appearance:none;appearance:none}.ad-sc{max-height:min(62vh,460px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:6px;padding:0 14px}.ad-sc:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* The Take the quiz banner (also used for the guest card and the ZIP card): a bordered box with a heavy left */
@@ -293,6 +305,14 @@ h1,h2,h3{font-family:inherit;letter-spacing:-.02em}h1,h2{font-weight:800}h3{font
 .ms{margin:44px 0 8px;padding-top:22px;border-top:1px solid var(--line)}.ms .eyebrow{margin:0 0 8px}.ms p{margin:0;max-width:640px;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.25;text-wrap:balance}
 /* On phones the mission on Home is a little smaller and sits closer to the content above. */
 @media(max-width:760px){.ms{margin-top:36px}.ms p{font-size:21px}}
+/* User view (admins only): a strip at the very top while an admin looks at the app as a made-up student, with a red edge on the left. It sticks to the top and the header sticks just under it. */
+.uvb{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 12px 0 14px;background:var(--card);color:var(--ink);border-bottom:1.5px solid var(--line);border-left:5px solid var(--acc);font-size:14px}.uvb[hidden]{display:none}.uvb .uvt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uvb small{font-size:14px;color:var(--mut)}.uvb .btn{padding:7px 12px;font-size:13px;white-space:nowrap;flex:none}
+body.uv .hd{top:calc(env(safe-area-inset-top,0px) + 44px)}
+@media(max-width:400px){.uvb small{display:none}}
+/* "Why it matched" under a high-match card (.why) and a Home row (.hw): small gray text with a dark label. */
+.why{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--mut)}.why b,.hw b{color:var(--ink);font-weight:700}.hw{margin-top:3px;line-height:1.4}
+/* The Happening soon box on the School tab (the flyers): the same box as on Home, with the small source line on the right of the heading. An opened flyer's card sits inside the box like a taller row (no box of its own). */
+.fly .hh .meta{margin:0;text-align:right}.fly .it2{box-shadow:none;padding:14px 0 12px;border-bottom:1px solid var(--line)}.fly .it2:last-child{border-bottom:0}.fly .it2.open{grid-column:auto}.fly .it2 h3{font-size:17px}
 /* The ZIP code row (the box and the Save button). */
 .zr{display:flex;gap:10px;flex:none}.zr input{width:120px;padding:12px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:16px}
 /* On phones the Home sections go into one column and the ZIP row is full width. */
@@ -318,8 +338,8 @@ h1,h2,h3{font-family:inherit;letter-spacing:-.02em}h1,h2{font-weight:800}h3{font
 .tour-l{list-style:none;margin:0 0 10px;padding:0}.tour-l li{display:flex;gap:12px;padding:3px 0}.tour-l b{flex:none;width:108px}
 /* The tour card's button row: Skip tour on the left, Back and Next on the right. */
 .tour-b{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.tour-b span{display:flex;gap:8px;margin-left:auto}
-/* The red ring around what the tour points at (on the bottom bar it is drawn inward so it is not cut off). */
-.tour-hl{outline:3px solid var(--pin);outline-offset:3px}#bn.tour-hl{outline-offset:-3px}
+/* The red ring around what the tour points at. On the bottom bar and on a list card it is drawn inward, because the box around the list (and the bar's edge) would cut off a ring drawn outside. */
+.tour-hl{outline:3px solid var(--pin);outline-offset:3px}#bn.tour-hl,.it2.tour-hl{outline-offset:-3px}
 /* The email code box: big numbers with wide spacing, centered. */
 .vc{font-size:24px;letter-spacing:.3em;text-align:center}
 /* The school search box in the quiz: the list of matching schools under the box (at most five), one match, the small line under its name, and the highlighted match. */
@@ -329,13 +349,15 @@ h1,h2,h3{font-family:inherit;letter-spacing:-.02em}h1,h2{font-weight:800}h3{font
 /* The card that shows the chosen school: its name and place on the left, the Change button on the right. */
 .scc{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--acc);border-radius:6px;padding:12px 14px;background:var(--card)}.scc b{display:block}.scc small{display:block}
 </style></head><body>
+<!-- The strip at the very top while an admin is in user view (hidden otherwise): says so and has the Back to admin button. -->
+<div id="uvb" class="uvb" role="status" hidden></div>
 <!-- The place where the full-screen stages (welcome, forms, quiz, loading) are drawn. -->
 <div id="full"></div>
 <!-- What people see if JavaScript is switched off: a short description and a note that Bulletin needs JavaScript. -->
 <noscript><section style="max-width:560px;margin:60px auto;padding:0 20px;font:16px/1.5 Inter,system-ui,sans-serif;color:#111113"><h1>Bulletin: Find your thing.</h1><p>Bulletin helps students find clubs, volunteering and programs that fit them. Answer a short quiz in your own words and every opportunity is ranked with a 1 to 10 match level.</p><p>It starts with the 98 clubs and teams at The Village School in Houston, Texas, plus Houston community programs and online programs open to students anywhere.</p><p>Bulletin needs JavaScript. Please turn it on in your browser settings.</p></section></noscript>
 <!-- The header: the logo button that goes Home, the tabs, the search box, the Sign up button (guests only), the -->
-<!-- Admin button (admins only) and the Settings button. -->
-<header class="hd"><div class="in"><button class="brand" data-tab="Home" aria-label="Bulletin home"><span class="wm" aria-hidden="true"><svg viewBox="-2 -81.8 430.7 88.8" role="img" aria-label="Bulletin"><g transform="translate(0 -72.8) scale(0.7275)"><rect x="6" y="6" width="40" height="54" rx="7" fill="currentColor"/><rect x="54" y="6" width="40" height="26" rx="7" fill="currentColor" opacity=".28"/><rect x="6" y="68" width="40" height="26" rx="7" fill="currentColor" opacity=".55"/><rect x="54" y="40" width="40" height="54" rx="7" fill="#D6452F"/></g><g transform="translate(92.8 0)"><path fill="currentColor" d="M34.619140625 1.07421875C48.095703125 1.07421875 56.93359375 -9.66796875 56.93359375 -25.830078125C56.93359375 -41.650390625 47.900390625 -52.63671875 34.716796875 -52.63671875C28.02734375 -52.63671875 22.8515625 -50.0 19.53125 -44.43359375H19.482421875V-72.75390625H5.078125V0.0H19.287109375V-7.91015625H19.3359375C22.314453125 -1.904296875 27.83203125 1.07421875 34.619140625 1.07421875ZM30.908203125 -10.64453125C23.6328125 -10.64453125 18.798828125 -16.6015625 18.798828125 -25.830078125C18.798828125 -35.009765625 23.6328125 -41.015625 30.908203125 -41.015625C37.890625 -41.015625 42.431640625 -35.498046875 42.431640625 -25.830078125C42.431640625 -16.162109375 37.890625 -10.64453125 30.908203125 -10.64453125Z M81.758984375 1.07421875C89.180859375 1.07421875 94.40546875 -2.24609375 97.872265625 -8.10546875V0.0H111.98359375V-51.5625H97.628125V-22.900390625C97.628125 -14.892578125 93.477734375 -11.328125 87.520703125 -11.328125C81.51484375 -11.328125 78.048046875 -14.990234375 78.048046875 -21.923828125V-51.5625H63.64375V-19.287109375C63.64375 -6.25 70.77265625 1.07421875 81.758984375 1.07421875Z M135.39296875 -72.75390625H120.988671875V0.0H135.39296875Z M158.753515625 -72.75390625H144.34921875V0.0H158.753515625Z M191.244921875 1.171875C203.744921875 1.171875 213.705859375 -5.95703125 215.61015625 -16.2109375H202.475390625C201.15703125 -12.20703125 197.299609375 -9.619140625 191.684375 -9.619140625C184.116015625 -9.619140625 179.721484375 -14.55078125 179.47734375 -22.16796875H216.147265625V-26.025390625C216.147265625 -41.748046875 205.9421875 -52.734375 190.756640625 -52.734375C175.96171875 -52.734375 165.463671875 -41.455078125 165.463671875 -25.732421875C165.463671875 -10.05859375 175.619921875 1.171875 191.244921875 1.171875ZM179.575 -31.34765625C180.35625 -37.79296875 184.604296875 -41.796875 191.049609375 -41.796875C197.54375 -41.796875 201.840625 -37.79296875 202.573046875 -31.34765625Z M252.30078125 -51.5625H241.75390625V-65.625H227.349609375V-51.5625H218.462890625V-40.283203125H227.349609375V-13.671875C227.349609375 -4.296875 232.57421875 0.0 243.90234375 0.0H252.30078125V-11.279296875H246.783203125C242.876953125 -11.279296875 241.75390625 -12.40234375 241.75390625 -15.91796875V-40.283203125H252.30078125Z M258.32734374999995 0.0H272.73164062499995V-51.5625H258.32734374999995Z M296.09218749999997 -28.662109375C296.09218749999997 -36.669921875 300.24257812499997 -40.234375 306.19960937499997 -40.234375C312.20546874999997 -40.234375 315.67226562499997 -36.572265625 315.67226562499997 -29.638671875V0.0H330.02773437499997V-32.275390625C330.02773437499997 -45.3125 322.94765624999997 -52.63671875 311.96132812499997 -52.63671875C304.53945312499997 -52.63671875 299.31484374999997 -49.31640625 295.84804687499997 -43.45703125V-51.5625H281.68789062499997V0.0H296.09218749999997Z"/><circle cx="265.5" cy="-60.5" r="8.6" fill="#D6452F"/></g></svg></span><span id="bnm" class="sronly"></span></button><nav id="nav"></nav><input class="sr" id="q" type="search" placeholder="Search clubs and interests" aria-label="Search"><button class="ha" id="hadm" data-tab="Admin" hidden>Admin</button><button class="ha" id="hacct" data-act="signup" hidden>Sign up</button><button class="gb" data-tab="Settings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div></header>
+<!-- Admin button (admins only) and the Settings button (a gear). -->
+<header class="hd"><div class="in"><button class="brand" data-tab="Home" aria-label="Bulletin home"><span class="wm" aria-hidden="true"><svg viewBox="-2 -81.8 430.7 88.8" role="img" aria-label="Bulletin"><g transform="translate(0 -72.8) scale(0.7275)"><rect x="6" y="6" width="40" height="54" rx="7" fill="currentColor"/><rect x="54" y="6" width="40" height="26" rx="7" fill="currentColor" opacity=".28"/><rect x="6" y="68" width="40" height="26" rx="7" fill="currentColor" opacity=".55"/><rect x="54" y="40" width="40" height="54" rx="7" fill="#D6452F"/></g><g transform="translate(92.8 0)"><path fill="currentColor" d="M34.619140625 1.07421875C48.095703125 1.07421875 56.93359375 -9.66796875 56.93359375 -25.830078125C56.93359375 -41.650390625 47.900390625 -52.63671875 34.716796875 -52.63671875C28.02734375 -52.63671875 22.8515625 -50.0 19.53125 -44.43359375H19.482421875V-72.75390625H5.078125V0.0H19.287109375V-7.91015625H19.3359375C22.314453125 -1.904296875 27.83203125 1.07421875 34.619140625 1.07421875ZM30.908203125 -10.64453125C23.6328125 -10.64453125 18.798828125 -16.6015625 18.798828125 -25.830078125C18.798828125 -35.009765625 23.6328125 -41.015625 30.908203125 -41.015625C37.890625 -41.015625 42.431640625 -35.498046875 42.431640625 -25.830078125C42.431640625 -16.162109375 37.890625 -10.64453125 30.908203125 -10.64453125Z M81.758984375 1.07421875C89.180859375 1.07421875 94.40546875 -2.24609375 97.872265625 -8.10546875V0.0H111.98359375V-51.5625H97.628125V-22.900390625C97.628125 -14.892578125 93.477734375 -11.328125 87.520703125 -11.328125C81.51484375 -11.328125 78.048046875 -14.990234375 78.048046875 -21.923828125V-51.5625H63.64375V-19.287109375C63.64375 -6.25 70.77265625 1.07421875 81.758984375 1.07421875Z M135.39296875 -72.75390625H120.988671875V0.0H135.39296875Z M158.753515625 -72.75390625H144.34921875V0.0H158.753515625Z M191.244921875 1.171875C203.744921875 1.171875 213.705859375 -5.95703125 215.61015625 -16.2109375H202.475390625C201.15703125 -12.20703125 197.299609375 -9.619140625 191.684375 -9.619140625C184.116015625 -9.619140625 179.721484375 -14.55078125 179.47734375 -22.16796875H216.147265625V-26.025390625C216.147265625 -41.748046875 205.9421875 -52.734375 190.756640625 -52.734375C175.96171875 -52.734375 165.463671875 -41.455078125 165.463671875 -25.732421875C165.463671875 -10.05859375 175.619921875 1.171875 191.244921875 1.171875ZM179.575 -31.34765625C180.35625 -37.79296875 184.604296875 -41.796875 191.049609375 -41.796875C197.54375 -41.796875 201.840625 -37.79296875 202.573046875 -31.34765625Z M252.30078125 -51.5625H241.75390625V-65.625H227.349609375V-51.5625H218.462890625V-40.283203125H227.349609375V-13.671875C227.349609375 -4.296875 232.57421875 0.0 243.90234375 0.0H252.30078125V-11.279296875H246.783203125C242.876953125 -11.279296875 241.75390625 -12.40234375 241.75390625 -15.91796875V-40.283203125H252.30078125Z M258.32734374999995 0.0H272.73164062499995V-51.5625H258.32734374999995Z M296.09218749999997 -28.662109375C296.09218749999997 -36.669921875 300.24257812499997 -40.234375 306.19960937499997 -40.234375C312.20546874999997 -40.234375 315.67226562499997 -36.572265625 315.67226562499997 -29.638671875V0.0H330.02773437499997V-32.275390625C330.02773437499997 -45.3125 322.94765624999997 -52.63671875 311.96132812499997 -52.63671875C304.53945312499997 -52.63671875 299.31484374999997 -49.31640625 295.84804687499997 -43.45703125V-51.5625H281.68789062499997V0.0H296.09218749999997Z"/><circle cx="265.5" cy="-60.5" r="8.6" fill="#D6452F"/></g></svg></span><span id="bnm" class="sronly"></span></button><nav id="nav"></nav><input class="sr" id="q" type="search" placeholder="Search clubs and interests" aria-label="Search"><button class="ha" id="hadm" data-tab="Admin" hidden>Admin</button><button class="ha" id="hacct" data-act="signup" hidden>Sign up</button><button class="gb" data-tab="Settings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.2 4.3L10.6 1.9L13.4 1.9L13.8 4.3A7.9 7.9 0 0 1 16.2 5.3L18.1 3.9L20.1 5.9L18.7 7.8A7.9 7.9 0 0 1 19.7 10.2L22.1 10.6L22.1 13.4L19.7 13.8A7.9 7.9 0 0 1 18.7 16.2L20.1 18.1L18.1 20.1L16.2 18.7A7.9 7.9 0 0 1 13.8 19.7L13.4 22.1L10.6 22.1L10.2 19.7A7.9 7.9 0 0 1 7.8 18.7L5.9 20.1L3.9 18.1L5.3 16.2A7.9 7.9 0 0 1 4.3 13.8L1.9 13.4L1.9 10.6L4.3 10.2A7.9 7.9 0 0 1 5.3 7.8L3.9 5.9L5.9 3.9L7.8 5.3A7.9 7.9 0 0 1 10.2 4.3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></header>
 <!-- main is where the current page is drawn. nav (the bottom tab bar) is the phone's version of the tabs. -->
 <main id="main"></main><nav class="bn" id="bn"></nav>
 <script>
@@ -456,9 +478,25 @@ DATA.orgs=[
 {"id":"org-015","scope":"Community","school":"","name":"Special Olympics (local programs)","type":"Volunteering","category":"Service","sponsor":"Special Olympics","sponsor_email":"","contact":"specialolympics.org","description":"Special Olympics programs near you run sports and events. They need volunteers and coaches. Unified Sports put athletes with and without intellectual disabilities on the same team.","good_fit_if_you_are":["likes sports","encouraging","wants to include everyone","wants to coach or help"],"meets":"Varies","meeting_days":"","meeting_time":"","meeting_slots":[],"frequency":"","location":"Local branches across the US","format":"In person","paid":"Unpaid","transportation_needed":"Yes, needs a way to get there","time_commitment":"Varies","time_bucket":"Varies","grades":"Varies","grades_source":"national organization website","status":"Sign-ups open","status_meaning":"You can sign up now.","how_to_join":"Use the Find Your Local Program page on the Special Olympics website to volunteer, join a Unified Sports team or learn about events.","cost":"Varies","key_dates":"","tags":["sports","inclusion","disabilities","volunteering","coaching","service","athletics","unified sports"],"activity_types":["Volunteer or do service projects","Join a sports team"],"activity_keys":["volunteer","sports"],"link":"https://www.specialolympics.org/get-involved/volunteer","social":"","show_in_ranked_list":true,"notes":"Programs and age rules differ by local office, so check with the one near you before you sign up.","source":"specialolympics.org, Unified Champion Schools page","nat":1},
 ];
 // ---- End of the national entries. ----
-// ALL puts the lists (school, community, explore, and the national chapters and orgs above) into one long list. Matching and search both go through it.
+// ---- The flyers: made by tools/data/make_flyers.py. Change them in tools/data/flyer_entries.py and run it again, not here. ----
+// DATA.flyers: things the school newsletter tells students about (competitions, events, programs). They show on the School tab, under Happening soon, for people at The Village School only. fl:1 keeps them out of the club list and out of its scores, and until (a date) hides each one after its last day.
+DATA.flyers=[
+// Nord Anglia’s Global Stage (NAGS) competition
+{"id":"flyer-001","scope":"School","school":"The Village School","name":"Nord Anglia’s Global Stage (NAGS) competition","type":"Competition","category":"Performing Arts","sponsor":"The Village School (Nord Anglia)","sponsor_email":"","contact":"","description":"A Nord Anglia school competition for performers. Enter in vocal music, instrumental music, dance, or speech and drama, alone or as a group. Winners from The Village School go on to the global competition.","good_fit_if_you_are":["musical","likes to perform","a dancer or actor","confident on stage","creative"],"meets":"Entries are due January 15, 2027","meeting_days":"","meeting_time":"","meeting_slots":[],"frequency":"Once a year","location":"Entry is through the school (details are on Global Campus)","format":"Varies","paid":"Unpaid","transportation_needed":"No (on campus)","time_commitment":"Varies","time_bucket":"Varies","grades":"9-12","grades_source":"school newsletter","status":"Open: entries are due January 15","status_meaning":"You can enter now. The flyer says all ages can enter.","how_to_join":"Read the rules and fill in the entry form on Global Campus (the school’s learning site), or ask the teacher named on the flyer. Solo and group entries are both fine.","cost":"Not provided","key_dates":"Entries are due January 15, 2027. Winners go on to the global competition.","tags":["music","vocal","instrumental","dance","speech","drama","theater","performing","talent","competition"],"activity_types":["Compete (debate, robotics, case competitions)","Perform or create (music, theater, art)"],"activity_keys":["compete","perform_create"],"link":"","social":"","show_in_ranked_list":true,"notes":"Seen in the school newsletter, as a flyer and in the text next to it. The rules are on Global Campus.","source":"VHS Student Newsletter, week of November 30 to December 4, 2026","when":"2027-01-15","until":"2027-01-15","fl":1},
+// The Focus Factory
+{"id":"flyer-002","scope":"School","school":"The Village School","name":"The Focus Factory","type":"Event","category":"Music & Science","sponsor":"The Village Music Lab","sponsor_email":"","contact":"","description":"A 30-minute study experiment. You study to a sound chosen for you (no music, alpha, beta or gamma waves), then take quick tests of focus and memory to see how the sounds affect you. Free pizza if you finish it.","good_fit_if_you_are":["curious about science","likes experiments","has midterms coming up","likes free food"],"meets":"Thursday, December 10, 3:30 to 4:00 PM","meeting_days":"","meeting_time":"","meeting_slots":[],"frequency":"One time","location":"The Band Room","format":"In person","paid":"Unpaid","transportation_needed":"No (on campus)","time_commitment":"30 min, one time","time_bucket":"Under 1 hr/wk","grades":"9-12","grades_source":"school newsletter","status":"Open: sign up before December 10","status_meaning":"You can sign up now.","how_to_join":"Scan the QR code on the flyer to sign up, or ask the Music Lab.","cost":"Free","key_dates":"Thursday, December 10, 3:30 to 4:00 PM, in the Band Room","tags":["study","focus","music","science","psychology","neuroscience","experiment","memory","pizza","midterms"],"activity_types":["Research"],"activity_keys":["research"],"link":"","social":"","show_in_ranked_list":true,"notes":"A good way to study with friends before midterms. It also comes with free snacks.","source":"VHS Student Newsletter, week of November 30 to December 4, 2026","when":"2026-12-10","until":"2026-12-10","fl":1},
+// Viking Outreach (community service at VHS)
+{"id":"flyer-003","scope":"School","school":"The Village School","name":"Viking Outreach (community service at VHS)","type":"Service program","category":"Service","sponsor":"The Village School","sponsor_email":"","contact":"mobileserve.com","description":"The school’s community service program. Volunteer with a nonprofit, help at a community event, join a cleanup, tutor or coach younger students, or serve through a school club, then log your hours on the MobileServe app or website.","good_fit_if_you_are":["service-minded","needs service hours","likes helping others","organized"],"meets":"Ongoing: log hours any time","meeting_days":"","meeting_time":"","meeting_slots":[],"frequency":"Ongoing","location":"On campus and around the community","format":"In person","paid":"Unpaid","transportation_needed":"No (on campus)","time_commitment":"Varies","time_bucket":"Varies","grades":"9-12","grades_source":"school newsletter","status":"Open to all students","status_meaning":"Every student can log service hours.","how_to_join":"Log your hours on the MobileServe app or at MobileServe.com. Your class code is in the school newsletter.","cost":"Free","key_dates":"Graduation needs 40 service hours for the classes of 2027 and 2028, 60 for 2029 and 80 for 2030.","tags":["service hours","volunteering","community service","graduation requirement","nonprofit","cleanup","tutoring","mentoring","MobileServe"],"activity_types":["Volunteer or do service projects"],"activity_keys":["volunteer"],"link":"https://mobileserve.com","social":"","show_in_ranked_list":true,"notes":"Does not count: paid work or internships, personal chores, donations without volunteer time, activities mostly for your own benefit (like training or paid lessons), or service that does not follow VHS guidelines.","source":"VHS Student Newsletter, week of November 30 to December 4, 2026","fl":1},
+// Propose a campus event, fundraiser or drive
+{"id":"flyer-004","scope":"School","school":"The Village School","name":"Propose a campus event, fundraiser or drive","type":"Student-led project","category":"Leadership","sponsor":"The Village School","sponsor_email":"","contact":"","description":"Have an idea for campus? Students can propose events, fundraisers and donation drives, and personal projects are welcome. Ask a teacher or staff member to supervise first, send the form in early, and wait for written approval before you advertise or collect anything.","good_fit_if_you_are":["a leader","organized","has an idea to try","likes planning events","wants to start something"],"meets":"Activities can run from October 1 to May 1","meeting_days":"","meeting_time":"","meeting_slots":[],"frequency":"Whenever you have an idea","location":"On campus","format":"In person","paid":"Unpaid","transportation_needed":"No (on campus)","time_commitment":"Varies","time_bucket":"Varies","grades":"9-12","grades_source":"school newsletter","status":"Open: forms are reviewed, approval is not guaranteed","status_meaning":"Anyone can send in a proposal. The school reviews every one.","how_to_join":"Fill in the school’s event, donation or fundraiser form (linked in the newsletter) at least 2 weeks before your start date, with a faculty or staff supervisor who agreed first.","cost":"Free","key_dates":"Send the form at least 2 weeks before you start. Activities can take place from October 1 to May 1.","tags":["leadership","event planning","fundraiser","donation drive","organizing","student-led","initiative","service"],"activity_types":["Lead or organize events","Volunteer or do service projects"],"activity_keys":["lead","volunteer"],"link":"","social":"","show_in_ranked_list":true,"notes":"Calendar space is limited and organizations come first. Do not advertise, collect money or donations, or start before you have written approval.","source":"VHS Student Newsletter, week of November 30 to December 4, 2026","until":"2027-05-01","fl":1},
+// Tech Drive (donate your old tech)
+{"id":"flyer-005","scope":"School","school":"The Village School","name":"Tech Drive (donate your old tech)","type":"Drive","category":"Service","sponsor":"CSHS","sponsor_email":"","contact":"","description":"A drive to donate old tech. Students who dropped off a device earned 1 service hour. Drop-off was at the front desk and in room D200.","good_fit_if_you_are":["service-minded","has old tech to give","needs service hours"],"meets":"October 26 to November 26","meeting_days":"","meeting_time":"","meeting_slots":[],"frequency":"One time","location":"The front desk and room D200","format":"In person","paid":"Unpaid","transportation_needed":"No (on campus)","time_commitment":"A few minutes","time_bucket":"Varies","grades":"9-12","grades_source":"school newsletter","status":"Ended on November 26","status_meaning":"This drive is over.","how_to_join":"It has ended.","cost":"Free","key_dates":"October 26 to November 26","tags":["tech","donation drive","service hours","recycling","electronics","service"],"activity_types":["Volunteer or do service projects"],"activity_keys":["volunteer"],"link":"","social":"","show_in_ranked_list":true,"notes":"Still shown in the school newsletter three days after it ended (on November 29).","source":"VHS Student Newsletter, week of November 30 to December 4, 2026","when":"2026-11-26","until":"2026-11-26","fl":1},
+];
+// ---- End of the flyers. ----
+// ALL puts the lists (school, community, explore, the national chapters and orgs, and the flyers above) into one long list. Matching and search both go through it.
 // The national ones are marked nat:1: they are only shown to people whose school is not The Village School (chapters) or who live outside Houston (orgs), and they are scored on their own (see DF, DFN and idf below), so they never change the scores of the school or Houston lists.
-const ALL=[...DATA.school,...DATA.community,...DATA.explore,...DATA.chapters,...DATA.orgs];
+// The flyers are marked fl:1: they are only shown to people at The Village School, under Happening soon, until their last day. They are scored against the school clubs' own word counts and scale but are never counted in them, so they never change a club's score either.
+const ALL=[...DATA.school,...DATA.community,...DATA.explore,...DATA.chapters,...DATA.orgs,...DATA.flyers];
 // The grade choices in the quiz, from 9th grade up to graduate school.
 const GRADES=["9th grade","10th grade","11th grade","12th grade","College freshman","College sophomore","College junior","College senior","Graduate student"];
 // What a student can say they want to do (shown as tick boxes in the quiz).
@@ -542,37 +580,47 @@ function terms(t){const m=new Map();for(const w of String(t||"").toLowerCase().r
 function addIdx(m,t,w){for(const s of terms(t).keys())m.set(s,Math.max(m.get(s)||0,w))}
 // DF: for each word, how many ordinary opportunities contain it (the school, Houston and explore lists). It is used so
 // that rare words count for more than common ones. DFN is the same count for the national entries only (nat:1). They are
-// kept apart so the national entries never change the scores of the other lists.
+// kept apart so the national entries never change the scores of the other lists. The flyers (fl:1) are in neither count.
 const DF=new Map(),DFN=new Map();
 // Builds the word list (idx) of every opportunity: tags weigh 3, name 2, category 2, "good fit" traits 1.5,
 // description 1. Then counts how many opportunities contain each word (national entries are counted in DFN, the others in DF).
-for(const o of ALL){o.idx=new Map();addIdx(o.idx,o.tags.join(" "),3);addIdx(o.idx,o.name,2);addIdx(o.idx,o.category,2);addIdx(o.idx,o.good_fit_if_you_are.join(" "),1.5);addIdx(o.idx,o.description,1);const M=o.nat?DFN:DF;for(const s of o.idx.keys())M.set(s,(M.get(s)||0)+1)}
-// NATN: how many national entries there are.
-const NATN=ALL.filter(o=>o.nat).length;
+for(const o of ALL){o.idx=new Map();addIdx(o.idx,o.tags.join(" "),3);addIdx(o.idx,o.name,2);addIdx(o.idx,o.category,2);addIdx(o.idx,o.good_fit_if_you_are.join(" "),1.5);addIdx(o.idx,o.description,1);const M=o.nat?DFN:o.fl?null:DF;if(M)for(const s of o.idx.keys())M.set(s,(M.get(s)||0)+1)}
+// NATN: how many national entries there are. FLN: how many flyers.
+const NATN=ALL.filter(o=>o.nat).length,FLN=ALL.filter(o=>o.fl).length;
 // idf(s,o): how rare a word is. A common word gives a small number and a rare word a bigger one. A national entry is
-// measured against the national entries only, and every other entry against the others only (ALL.length minus NATN),
-// so adding the national entries leaves every other score exactly as it was.
-const idf=(s,o)=>o&&o.nat?Math.log(1+NATN/(DFN.get(s)||1)):Math.log(1+(ALL.length-NATN)/(DF.get(s)||1));
+// measured against the national entries only, and every other entry against the others only (ALL.length minus NATN and
+// FLN), so adding the national entries or the flyers leaves every other score exactly as it was.
+const idf=(s,o)=>o&&o.nat?Math.log(1+NATN/(DFN.get(s)||1)):Math.log(1+(ALL.length-NATN-FLN)/(DF.get(s)||1));
 // oppMins(o): reads an opportunity's time commitment text (like "1-2 hrs") and gives minutes. Full time counts as
 // 2400. Gives null when it cannot tell.
 function oppMins(o){const t=o.time_commitment||"";if(/full time/i.test(t))return 2400;const m=t.match(/([\d.]+)(?:-([\d.]+))?\s*(min|hr)/i);if(!m)return null;const n=+(m[2]||m[1]);return /min/i.test(m[3])?n:n*60}
-// reasonBonus(why,o): extra points when the student's reasons for looking fit what the opportunity offers (b is the
-// running total).
-function reasonBonus(why,o){let b=0;const a=o.activity_types;for(const w of why){
+// RB: one line for each reason a student can tick for looking (WHY): when it counts for an opportunity (the test), how many
+// points it adds, and the words "Why it matched" uses for it. One table feeds both reasonBonus (the points) and reasonSay
+// (the words), so a reason is only ever shown when it really counted. (Object.create(null) so an odd saved answer like
+// "constructor" is simply not found.)
+const RB=Object.assign(Object.create(null),{
  // Meeting people like me: a small bonus for clubs.
- if(w==="Meeting people like me"&&o.type==="Club")b+=1;
+ "Meeting people like me":[o=>o.type==="Club",1,"a club, so a way to meet people who like the same things"],
  // Exploring careers: a bonus for internships, research and mentors.
- if(w==="Exploring careers or majors"&&(a.includes("Internships or jobs")||a.includes("Research")||a.includes("Find a mentor")))b+=2;
+ "Exploring careers or majors":[o=>{const a=o.activity_types;return a.includes("Internships or jobs")||a.includes("Research")||a.includes("Find a mentor")},2,"a way to explore careers"],
  // College or grad school applications: a bonus for research, internships and competitions.
- if(w==="College or grad school applications"&&(a.includes("Research")||a.includes("Internships or jobs")||a.some(x=>x.startsWith("Compete"))))b+=1.5;
+ "College or grad school applications":[o=>{const a=o.activity_types;return a.includes("Research")||a.includes("Internships or jobs")||a.some(x=>x.startsWith("Compete"))},1.5,"something that looks good on applications"],
  // Building skills: a bonus for classes, workshops, summer programs and competitions.
- if(w==="Building skills"&&(a.includes("Classes, workshops, or summer programs")||a.some(x=>x.startsWith("Compete"))))b+=1.5;
+ "Building skills":[o=>{const a=o.activity_types;return a.includes("Classes, workshops, or summer programs")||a.some(x=>x.startsWith("Compete"))},1.5,"a way to build skills"],
  // Service hours: a big bonus for volunteering.
- if(w==="Service hours"&&a.includes("Volunteer or do service projects"))b+=3;
+ "Service hours":[o=>o.activity_types.includes("Volunteer or do service projects"),3,"a way to earn service hours"],
  // Earning money: the biggest bonus, for paid opportunities.
- if(w==="Earning money"&&/^Paid/.test(o.paid))b+=4;
- // Just for fun: a small bonus for clubs and teen programs. Then the total is handed back.
- if(w==="Just for fun"&&["Club","Teen Program"].includes(o.type))b+=1}return b}
+ "Earning money":[o=>/^Paid/.test(o.paid),4,"paid"],
+ // Just for fun: a small bonus for clubs and teen programs.
+ "Just for fun":[o=>["Club","Teen Program"].includes(o.type),1,"just for fun"]});
+// reasonBonus(why,o): extra points when the student's reasons for looking fit what the opportunity offers (b is the running total).
+function reasonBonus(why,o){let b=0;for(const w of why){const x=RB[w];if(x&&x[0](o))b+=x[1]}return b}
+// reasonSay(why,o): the words for the reasons that counted for this opportunity, in the order the student ticked them.
+const reasonSay=(why,o)=>why.filter(w=>RB[w]&&RB[w][0](o)).map(w=>RB[w][2]);
+// WANTSAY: each activity a student can tick (WANT), said as the end of "Matches your goal: ...".
+const WANTSAY={"Join a club":"join a club","Join a sports team":"join a sports team","Volunteer or do service projects":"volunteer","Internships or jobs":"find an internship or job","Research":"do research","Write, report, or make media":"write or make media","Compete (debate, robotics, case competitions)":"compete","Lead or organize events":"lead or organize events","Perform or create (music, theater, art)":"perform or create","Find a mentor":"find a mentor","Classes, workshops, or summer programs":"take classes or workshops"};
+// SLOTSAY: each time of day (SLOTS) said as the end of "Meets ...".
+const SLOTSAY={"Before school (before 8 AM)":"before school","Lunch":"at lunch","Right after school (3-4 PM)":"right after school","Late afternoon (4-6 PM)":"in the late afternoon","Evenings (after 6 PM)":"in the evening","Weekends":"on weekends","Summers or breaks":"in the summer or on breaks"};
 // score(a): the heart of the app. It takes the quiz answers (a) and gives back every opportunity with a points score,
 // best first.
 function score(a){
@@ -623,12 +671,17 @@ function score(a){
   return{o,raw:raw*f,hit,wh}});
  // HI: the highest points in each group (School, Community, Explore). Each group gets its own 1 to 10 scale. The national
  // entries are groups of their own (School+ and Community+), so they never change the scale of the school or Houston lists.
- const gk=o=>o.scope+(o.nat?"+":""),HI={};for(const r of rows)HI[gk(r.o)]=Math.max(HI[gk(r.o)]||0,r.raw);
+ // The flyers are measured on the school clubs' scale but are left out when the best of the group is found (a very good
+ // match is simply held at 10), so they never change a club's level.
+ const gk=o=>o.scope+(o.nat?"+":""),HI={};for(const r of rows)if(!r.o.fl)HI[gk(r.o)]=Math.max(HI[gk(r.o)]||0,r.raw);
  // Turns points into a 1 to 10 match level compared with the best in the group (1 if nothing scored).
  for(const r of rows){const hi=HI[gk(r.o)];r.score=hi>0?Math.max(1,Math.min(10,Math.round(1+9*r.raw/hi))):1;
   // The plain sentence shown on each card: matched interests first, then what they want to do, otherwise "not a
   // strong match".
-  r.why=r.hit.length?"Matches your interest in "+r.hit.slice(0,3).join(", ")+".":r.wh.length?"Fits what you want to do: "+r.wh[0].split(" (")[0].toLowerCase()+".":"Not a strong match for your answers yet."}
+  r.why=r.hit.length?"Matches your interest in "+r.hit.slice(0,3).join(", ")+".":r.wh.length?"Fits what you want to do: "+r.wh[0].split(" (")[0].toLowerCase()+".":"Not a strong match for your answers yet.";
+  // r.rs: the reasons for "Why it matched", kept as small pieces (whySay words them later for whoever the quiz is about). They only describe points the entry really got (words of the student that matched, activities they ticked that it offers, a reason for looking that counted, a meeting time they are free) and they add nothing to the score.
+  const rg=r.wh.map(x=>WANTSAY[x]).filter(Boolean).slice(0,2),rb=reasonSay(why,r.o),sl=r.o.meeting_slots.find(x=>free.includes(x));
+  r.rs=[];if(r.hit.length)r.rs.push(["i",r.hit.slice(0,3)]);if(rg.length)r.rs.push(["g",rg]);if(rb.length)r.rs.push(["r",rb[0]]);if(sl&&SLOTSAY[sl])r.rs.push(["t",SLOTSAY[sl]])}
  // Sorts best first. Ties go to open ones, then to the name in alphabetical order.
  return rows.sort((x,y)=>y.raw-x.raw||(/^Open/.test(y.o.status)-/^Open/.test(x.o.status))||x.o.name.localeCompare(y.o.name))}
 
@@ -643,6 +696,22 @@ function relSkills(){const m=terms([S.ans.learn,S.ans.learn2,S.ans.free,S.ans.ma
 // organizers add.
 function indexOpp(o){o.idx=new Map();addIdx(o.idx,o.tags.join(" "),3);addIdx(o.idx,o.name,2);addIdx(o.idx,o.category,2);addIdx(o.idx,o.good_fit_if_you_are.join(" "),1.5);addIdx(o.idx,o.description,1);for(const s of o.idx.keys())DF.set(s,(DF.get(s)||0)+1)}
 
+/* ---------- user view: an admin looks at the app as a made-up student sees it ---------- */
+// UV: null normally. In user view it holds keep (the admin's own answers, saved and "I'm doing" lists, set aside and put
+// back when the person leaves), acct (the made-up student's account) and note (a short message for the strip at the top,
+// shown for one drawing of the page and then cleared, so it goes away at the next click).
+// It lives in memory only, so reloading the page always leaves user view. While it is on: nothing is saved (see save), nothing is
+// sent online (sbIn says "not logged in online", so syncing, the Admin button and every online call stop) and the
+// actions that touch a real account or send a message are switched off (UVNO).
+let UV=null;
+// UVSTUDENT: the made-up student, the same Alex the pictures on the welcome screens show, with quiz answers and a few
+// saved things so every page has something on it. Their tour counts as seen (Settings > More > Show the tour plays it).
+const UVSTUDENT={acct:{name:"Alex Rivera",email:"alex@example.com",role:"Student",provider:false,org:"",friends:[],toured:true},
+ ans:{grade:"10th grade",school:"The Village School",zip:"77095",learn:"I like biology and robotics because I love figuring out how things work.",learn2:"Coding, forensics and how businesses start.",free:"Drawing, soccer and building things with my little brother.",make:"I like building things and helping people, especially when we build it together.",self:"I am curious, I like working on a team and I want to try something new this year.",want:["Join a club","Volunteer or do service projects"],why:["Trying new things","Meeting people like me"],time:"3-5 hours"},
+ saved:["school-001","school-002","community-001"],mine:["explore-001"]};
+// UVNO: the actions that are switched off in user view: logging out, deleting, changing the password, clearing the data,
+// messages, friends, posts, signing up or in, and the waitlist. They only show a note in the strip.
+const UVNO=new Set(["logout","del","chpw","dochpw","clear","msgorg","msg","send","reply","share","addfr","dopost","delpost","signup","login","dosignup","dologin","forgot","waitlist","dowl","feedback","dofb"]);
 /* ---------- state ---------- */
 // get(k,d) reads one saved item from the browser's localStorage (d if there is none). put(k,v) writes one. If the
 // browser blocks storage, both quietly do nothing.
@@ -657,13 +726,14 @@ let users=get("bl.users",{}),msgs=get("bl.msgs",[]),custom=get("bl.custom",[]);
 // Gives each posted opportunity its word list and adds it to the big list.
 for(const o of custom){indexOpp(o);ALL.push(o)}
 // save(): writes the state, accounts, messages and posts to localStorage. render() calls it after every change.
-const save=()=>{put("bl.state",S);put("bl.users",users);put("bl.msgs",msgs);put("bl.custom",custom)};
+// In user view the made-up student's answers and lists are never written: the admin's own ones (UV.keep) go in their place.
+const save=()=>{put("bl.state",UV?Object.assign({},S,UV.keep):S);put("bl.users",users);put("bl.msgs",msgs);put("bl.custom",custom)};
 // esc(s): makes text safe to put into the page (turns & < > and quote marks into harmless codes) so nobody can sneak
 // in HTML.
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-// me() is the account of the person logged in (or null). $(id) is a short way to find an element on the page by its
-// id.
-const me=()=>users[S.me]||null,$=id=>document.getElementById(id);
+// me() is the account of the person logged in (or null). In user view (an admin looking at the app as a made-up student,
+// see UV below) it is the made-up student's account. $(id) is a short way to find an element on the page by its id.
+const me=()=>UV?UV.acct:users[S.me]||null,$=id=>document.getElementById(id);
 // results(): the ranked list for the current answers. It remembers the last answer (cache and ck) and only
 // recalculates when the answers or the posted opportunities change, because scoring is slow.
 let cache=null,ck="";const results=()=>{const k=JSON.stringify(S.ans)+custom.length;if(k!==ck){cache=score(S.ans);ck=k}return cache};
@@ -682,6 +752,16 @@ const ROLES=[
 ["Organizer","I run a club, program or organization","Post opportunities for students to find. Organizers don’t take the quiz."]];
 // true when this account posts opportunities instead of looking for them
 const isOrg=()=>{const u=me();return!!(u&&u.provider)};
+// poss(): "Your", or "Your child’s" or "The student’s" for a parent or teacher account (capitalized), so the reasons under "Why it matched" read right for whoever the quiz is about.
+const poss=()=>{const w=who()||"your",t=who()?w+"’s":w;return t.charAt(0).toUpperCase()+t.slice(1)};
+// nice(l): joins a short list of words the way people say it: "a", "a and b", "a, b and c".
+const nice=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" and "+l[l.length-1];
+// whySay(r,n): the first n "Why it matched" phrases of an entry (the pieces kept in r.rs by score()), worded for whoever the quiz is about.
+function whySay(r,n){const P=poss();return(r.rs||[]).slice(0,n).map(([k,d])=>k==="i"?`${P} interest in ${nice(d)}`:k==="g"?`${P} goal${d.length>1?"s":""}: ${nice(d)}`:k==="t"?`Meets ${d}, one of ${P.toLowerCase()} free times`:d.charAt(0).toUpperCase()+d.slice(1))}
+// whyHigh(r): true when "Why it matched" is shown for an entry: the quiz is done, the match level is high (8 or more) and there is at least one reason.
+const whyHigh=r=>S.done&&r.score>=8&&!!(r.rs&&r.rs.length);
+// showScore(r): true when the match level (the 1 to 10 number and its bar) is shown for an entry. Always for clubs, programs and groups. A flyer is an announcement sorted by its date, not a recommendation, so it only shows a match level when it is a decent match (6 or more): a row of "1/10" under Happening soon would be noise.
+const showScore=r=>!r.o.fl||r.score>=6;
 // true when the person still has to take the quiz before the app opens. The exceptions: organizers, admins, and anyone whose account
 // data has not loaded yet (we cannot tell whether they already took the quiz, so a bad connection must not make them do it again)
 const needQuiz=()=>!S.done&&!isOrg()&&!sbAdmin()&&!sbNeedPull;
@@ -712,14 +792,23 @@ const notHouston=()=>!!(S.ans.zip&&!HOU(S.ans.zip));
 const isCollege=()=>GRADES.indexOf(S.ans.grade)>=4;
 // hsOnly(o): true for an entry that is only for school-age students: its grades are a range like 9-12 or mention high school, and do not mention college.
 const hsOnly=o=>/^\d+-\d+$|high school/i.test(o.grades)&&!/college/i.test(o.grades);
+// today(): today's date on this device as YYYY-MM-DD (local time), to compare with the last day (until) of the flyers.
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+// live(o): false once an opportunity's last day (o.until, a date like 2026-12-10) has passed. One without an until never ends.
+const live=o=>!o.until||o.until>=today();
+// liveKeys(m): the ids switched on in a saved or doing list that are not over (a flyer that has ended is left out, so the counts and the lists agree).
+const liveKeys=m=>Object.keys(m).filter(k=>m[k]&&live(ALL.find(o=>o.id===k)||{}));
 // true if an opportunity makes sense for this person. The national chapters (nat:1, School) are for people whose school is not The Village School, and a
 // college student is not shown the ones that are only for school-age students. The national groups (nat:1, Community) are for people outside Houston.
-const avail=o=>o.nat?(o.scope==="School"?notVillage()&&!(isCollege()&&hsOnly(o)):notHouston()):o.scope==="School"?!notVillage():o.scope==="Community"?!notHouston():true;
+// The flyers (fl:1) are School entries for The Village School, so they follow the same rule as its clubs. Anything past its last day (until) is left out for everyone.
+const avail=o=>live(o)&&(o.nat?(o.scope==="School"?notVillage()&&!(isCollege()&&hsOnly(o)):notHouston()):o.scope==="School"?!notVillage():o.scope==="Community"?!notHouston():true);
 // the ranked list, keeping only the opportunities that make sense for this person
 const pool=()=>results().filter(r=>avail(r.o));
 /* ---------- the school search box (quiz page 1). The list of US schools is split into ten small files by the first digit of the school's ZIP code, so a phone only downloads the part of the country it needs. ---------- */
 // SCHSYN: words people write both ways ("St. Mary's" or "Saint Mary's"), so typing one finds the other.
 const SCHSYN={st:"saint",mt:"mount",ft:"fort",saint:"st",mount:"mt",fort:"ft"};
+// SCHKIND: what each kind of school is called under its name in the list (p public school, r private school, c college), so two schools with the same name can be told apart.
+const SCHKIND={p:"Public school",r:"Private school",c:"College"};
 // norm(s): makes text easy to compare: lower case, no accents, no apostrophes, and every other mark turned into a space.
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 // wk(s): the words of s as one string with a space around every word, each word followed by its twin from SCHSYN (so "st" also stands for "saint"). A typed word is found with includes(" "+word).
@@ -745,7 +834,10 @@ function schoolShow(){const i=$("sc_in"),l=$("sc_list"),m=$("sc_note");if(!i||!l
   if(top.length<5||s>top[4].s){top.push({r,s});top.sort((x,y)=>y.s-x.s);if(top.length>5)top.pop()}}
  // Remembers the matches and draws them (each one is a row the click handler understands: data-act="schoolpick").
  SCH.hit=top.map(x=>x.r);SCH.n=n;SCH.at=-1;
- l.innerHTML=SCH.hit.map((r,k)=>`<li id="sc_o${k}" role="option" aria-selected="false" class="sco" data-act="schoolpick" data-i="${k}"><b>${esc(r.n)}</b><small>${esc(r.c)}, ${esc(r.s)}${r.z?" "+esc(r.z):""}</small></li>`).join("");
+ // ttl: the bold line of each match: the school's name and its town ("Lincoln High School · Denver, CO"), so schools with the same name do not read the same. dup: true when two of the matches still read the same (same name and town, different ZIP code): those two get their ZIP code in the bold line as well.
+ const ttl=SCH.hit.map(r=>r.n+" · "+r.c+", "+r.s),dup=ttl.map(x=>ttl.filter(y=>y===x).length>1);
+ // The small line under it: the ZIP code (not for a college, which has none, and not when it is already in the bold line) and the kind of school.
+ l.innerHTML=SCH.hit.map((r,k)=>`<li id="sc_o${k}" role="option" aria-selected="false" class="sco" data-act="schoolpick" data-i="${k}"><b>${esc(ttl[k]+(dup[k]&&r.z?" "+r.z:""))}</b><small>${r.z&&!dup[k]?esc(r.z)+" · ":""}${SCHKIND[r.t]||""}</small></li>`).join("");
  l.hidden=!SCH.hit.length;i.setAttribute("aria-expanded",SCH.hit.length?"true":"false");i.removeAttribute("aria-activedescendant");
  // The line under the list: could not load, how many match, still looking, or nothing found. g: the state of the files that matter for this person (the colleges file, or the ZIP files).
  const g=Object.keys(SCH.got).filter(k=>(k==="c")===col).map(k=>SCH.got[k]),busy=g.includes(false),bad=!SCH.rows.some(r=>(r.t==="c")===col)&&g.includes(null),sad="We couldn’t load the school list. Tap “I can’t find my school” and type the name.";
@@ -793,9 +885,12 @@ const SB_URL="https://urotelcllngtcctheelb.supabase.co",SB_KEY="sb_publishable_s
 // screens. FORM: what was typed when switching between log in and sign up. AUTHBUSY: a request is in progress. sbRun,
 // sbAgain, sbTimer, sbFails: the sync's state and retry timer. sbNeedPull: the account's data has not loaded yet.
 // sbRefreshing: a login refresh in progress. ADM...: the Admin page's numbers, loading flag, error, time and "not
-// installed" flag. ADMQ: what is typed in the Admin page's two search boxes (a = accounts, w = waitlist). WLOK, WLF,
-// WLFROM: the waitlist form's thank-you, typed text and where it was opened from.
-let SBS=SBON?get("bl.sb",null):null,INFO="",FORM={},AUTHBUSY=false,sbRun=false,sbAgain=false,sbTimer=0,sbFails=0,sbNeedPull=false,sbRefreshing=null,ADM=null,ADMBUSY=false,ADMERR="",ADMAT=0,ADMNO=false,ADMQ={a:"",w:""},WLOK="",WLF={},WLFROM="intro";
+// installed" flag. ADMQ: what is typed in the Admin page's three search boxes (a = accounts, w = waitlist, f = feedback). WLOK, WLF,
+// WLFROM: the waitlist form's thank-you, typed text and where it was opened from. FBOK, FBF, FBBACK, FBPAGE: the same for the
+// feedback form (FBPAGE is the page it was opened from, sent along with the message; FBBACK is where Back and Done return to).
+// ADMF: the feedback messages on the Admin page ({n, rows}); ADMFNO: true when supabase/feedback.sql has not been run (the
+// box then says how to turn it on); ADMFERR: a short error when they could not be loaded.
+let SBS=SBON?get("bl.sb",null):null,INFO="",FORM={},AUTHBUSY=false,sbRun=false,sbAgain=false,sbTimer=0,sbFails=0,sbNeedPull=false,sbRefreshing=null,ADM=null,ADMBUSY=false,ADMERR="",ADMAT=0,ADMNO=false,ADMQ={a:"",w:"",f:""},WLOK="",WLF={},WLFROM="intro",FBOK=false,FBF={},FBBACK=null,FBPAGE="",ADMF=null,ADMFNO=false,ADMFERR="";
 // Makes sure a saved login always has the two lists of items the server knew about at the last sync.
 if(SBS)SBS.known=Object.assign({saved:[],doing:[]},SBS.known);
 // sbNet: the sentence for no internet. SBMSG: turns Supabase's error codes into plain sentences, including the one
@@ -803,8 +898,8 @@ if(SBS)SBS.known=Object.assign({saved:[],doing:[]},SBS.known);
 const sbNet="Can’t reach the server. Check your internet and try again.",SBMSG={invalid_credentials:"Email or password is incorrect.",user_already_exists:"That email already has an account. Try logging in.",email_exists:"That email already has an account. Try logging in.",email_not_confirmed:"Confirm your email first, then log in.",otp_expired:"That code didn’t work. Check it, or ask for a new one below.",over_request_rate_limit:"Too many tries right now. Wait a minute and try again.",over_email_send_rate_limit:"Too many tries right now. Wait a minute and try again.",signup_disabled:"New accounts are switched off right now.",same_password:"That’s already your password. Choose a different one.",reauthentication_needed:"For your safety, log out and log in again, then change your password."};
 // sbSave(): writes the login to localStorage, or removes it when nobody is logged in.
 const sbSave=()=>{try{SBS?localStorage.setItem("bl.sb",JSON.stringify(SBS)):localStorage.removeItem("bl.sb")}catch(e){}};
-// sbIn(): true when online accounts are on and someone is logged in.
-const sbIn=()=>!!(SBON&&SBS&&SBS.uid);
+// sbIn(): true when online accounts are on and someone is logged in. Never true in user view, so nothing is read from or sent to the account then.
+const sbIn=()=>!UV&&!!(SBON&&SBS&&SBS.uid);
 // sbLocal(k): the ids this device has marked as saved (or doing) right now, as a Set.
 const sbLocal=k=>{const m=k==="saved"?S.saved:S.mine;return new Set(Object.keys(m).filter(x=>m[x]))};
 // sbPending(): true when something has not reached the account yet: quiz answers not sent, or saved or doing items
@@ -852,7 +947,7 @@ async function sbReq(path,o){o=o||{};let tok=await sbToken();if(!tok)return{ok:f
 /* the login is over (expired or signed out elsewhere): forget it and clear the personal data on this device. It stays in the account online. */
 // sbWipe(): clears the personal data from this device (answers, saved items, open cards, Admin numbers and what was
 // typed in the Admin search boxes). It stays in the account online.
-function sbWipe(){S.ans={};S.done=false;S.saved={};S.mine={};S.open={};S.compose=null;ck="";ADM=null;ADMBUSY=false;ADMERR="";ADMAT=0;ADMNO=false;ADMQ={a:"",w:""};const u=users[S.me];if(u)delete u.ans}
+function sbWipe(){UV=null;S.ans={};S.done=false;S.saved={};S.mine={};S.open={};S.compose=null;ck="";ADM=null;ADMBUSY=false;ADMERR="";ADMAT=0;ADMNO=false;ADMQ={a:"",w:"",f:""};ADMF=null;ADMFNO=false;ADMFERR="";const u=users[S.me];if(u)delete u.ans}
 // sbEnded(msg): the login is over. Forgets it, wipes the personal data and shows the message on the log in screen.
 function sbEnded(msg){if(!SBS)return;SBS=null;sbSave();sbWipe();S.me=null;INFO=msg;if(S.stage==="app"||S.stage==="chpw")S.stage="login";render()}
 // sbOut(): logging out. Tells the server to end this login (without waiting for the answer), then forgets it and
@@ -948,12 +1043,26 @@ async function sbAdminCheck(){if(!sbIn()||ADMNO)return sbAdmin();const uid=SBS.u
  if(r.status===404||(r.j&&r.j.code==="PGRST202")){ADMNO=true;if(SBS.adm){SBS.adm=false;sbSave()}return false}
  // Any other problem: keeps whatever was known before.
  return sbAdmin()}
+// admFeedLoad(): loads the feedback messages for the Admin page (admins only). It is kept apart from the numbers, so the page still works when supabase/feedback.sql has not been run yet (the Feedback box then says so).
+function admFeedLoad(){if(!sbAdmin())return;const uid=SBS.uid;
+ sbReq("/rest/v1/rpc/admin_feedback",{method:"POST",body:{}}).then(r=>{if(!sbIn()||SBS.uid!==uid)return;
+  // Got them: keeps the count and the newest rows in memory and forgets any earlier problem.
+  if(r.ok&&r.j&&typeof r.j==="object"&&Array.isArray(r.j.rows)){ADMF={n:Number(r.j.count)||r.j.rows.length,rows:r.j.rows};ADMFERR="";ADMFNO=false}
+  // 404: feedback.sql has not been run, so the box says how to turn it on. Every Refresh asks again, so it works once it has been run.
+  else if(r.status===404||(r.j&&r.j.code==="PGRST202")){ADMFNO=true;ADMF=null;ADMFERR=""}
+  // 403: not an admin (the numbers call handles hiding the page).
+  else if(r.status===403||(r.j&&r.j.code==="42501")){ADMF=null;ADMFNO=false;ADMFERR=""}
+  // Anything else: a short error.
+  else{ADMFERR=r.net?sbNet:"Couldn’t load the feedback. Please try again.";ADMFNO=false;ADMF=null}
+  // Redraws only the Feedback box (not the whole page), so a search box being typed in keeps its cursor. If the person is
+  // typing in this box's own search box, only its line and list are redrawn.
+  const bx=$("adm_fb");if(bx&&S.stage==="app"&&S.tab==="Admin"){if(ADMF&&ADMF.rows.length&&bx.contains(document.activeElement)&&$("adm_q_f"))admDraw("f");else bx.innerHTML=admFbBox()}})}
 // admLoad(): loads the Admin page's numbers from the database (only for admins, and only one request at a time).
 function admLoad(){if(ADMBUSY||!sbAdmin())return;ADMBUSY=true;ADMERR="";const uid=SBS.uid;
  // Asks the database for the overview.
  sbReq("/rest/v1/rpc/admin_overview",{method:"POST",body:{}}).then(r=>{ADMBUSY=false;if(!sbIn()||SBS.uid!==uid)return;
-  // Got the numbers: keeps them in memory, with the time.
-  if(r.ok&&r.j&&typeof r.j==="object"&&!Array.isArray(r.j)){ADM=r.j;ADMAT=Date.now()}
+  // Got the numbers: keeps them in memory, with the time, and asks for the feedback messages too.
+  if(r.ok&&r.j&&typeof r.j==="object"&&!Array.isArray(r.j)){ADM=r.j;ADMAT=Date.now();admFeedLoad()}
   // 403: the database says this person is not an admin. Forgets that and hides the Admin page.
   else if(r.status===403||(r.j&&r.j.code==="42501")){SBS.adm=false;sbSave();ADM=null}
   // 404: the Admin SQL has not been run. Remembers that so the page stops asking.
@@ -975,7 +1084,7 @@ async function sbLeave(q){if(sbPending()){await sbFlush();if(sbPending()&&!confi
 function authMsg(m){S.err=m;const e=document.querySelector("#full .err");if(e){e.textContent=m;e.scrollIntoView({block:"nearest"})}else render()}
 // authBusy(on): while a request runs, the form's button says "Please wait…" and more clicks are ignored. Gives true
 // if it was already busy.
-function authBusy(on){if(on&&AUTHBUSY)return true;AUTHBUSY=on;const b=document.querySelector('#full [data-act="dologin"],#full [data-act="dosignup"],#full [data-act="dochpw"],#full [data-act="dowl"],#full [data-act="doverify"],#full [data-act="dofp"],#full [data-act="dofpsave"]');if(b){if(on){b.dataset.t=b.textContent;b.textContent="Please wait…"}else if(b.dataset.t)b.textContent=b.dataset.t;b.disabled=on}return false}
+function authBusy(on){if(on&&AUTHBUSY)return true;AUTHBUSY=on;const b=document.querySelector('#full [data-act="dologin"],#full [data-act="dosignup"],#full [data-act="dochpw"],#full [data-act="dowl"],#full [data-act="dofb"],#full [data-act="doverify"],#full [data-act="dofp"],#full [data-act="dofpsave"]');if(b){if(on){b.dataset.t=b.textContent;b.textContent="Please wait…"}else if(b.dataset.t)b.textContent=b.dataset.t;b.disabled=on}return false}
 // formSnap(): the name and email as typed so far, so they can be carried to another form.
 const formSnap=()=>({name:val("a_name"),email:val("a_email")});
 // privNote(): the honest sentence about where quiz answers are kept (your account, this device, or this device until
@@ -1013,7 +1122,7 @@ function field(q){
 const fitList=o=>{const n=terms(o.name),t=o.good_fit_if_you_are.filter(x=>![...terms(x).keys()].some(k=>n.has(k)));return(t.length>=2?t:o.good_fit_if_you_are).join(", ")};
 // topics(): the topic chips above the lists. Adds up the match levels of each tag among the top 15 matches (skipping
 // very general tags) and keeps the best five.
-function topics(){const c=new Map(),skip=new Set(["service hours","volunteering","competition","teens","summer program","summer","internship","students","clubs","community","events","leadership","mentoring"]);for(const r of pool().slice(0,15))for(const t of r.o.tags){if(skip.has(t.toLowerCase()))continue;c.set(t,(c.get(t)||0)+r.score)}return[...c].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0])}
+function topics(){const c=new Map(),skip=new Set(["service hours","volunteering","competition","teens","summer program","summer","internship","students","clubs","community","events","leadership","mentoring"]);for(const r of pool().filter(r=>!r.o.fl).slice(0,15))for(const t of r.o.tags){if(skip.has(t.toLowerCase()))continue;c.set(t,(c.get(t)||0)+r.score)}return[...c].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0])}
 // searchView(): the Search results page. Takes the ranked opportunities the person is not already doing and gives
 // each points for the typed words, plus extra when the whole phrase is in the name, tags, description or category.
 // Drops those with no points.
@@ -1055,6 +1164,16 @@ const wlView=()=>WLOK?`<section class="box"><h1>You’re on the list.</h1><p cla
 // wlErr(r): the sentence for a waitlist problem: no internet, "not open yet" if the SQL has not been run, or the
 // usual message.
 const wlErr=r=>r.net||!r.status?sbNet:r.status===404||(r.j&&r.j.code==="PGRST202")?"The waitlist isn’t open yet. Please try again soon.":sbErr(r);
+/* feedback: anyone, signed in or not, can send a message. It calls a database function that only adds a row, with the publishable key and no login. The owner reads the messages on the Admin page. */
+// fbView(): the Send feedback screen. Once FBOK is true it shows the thank-you panel, otherwise the form: the message, an
+// optional email (so the owner can answer) and the same hidden robot trap as the waitlist form.
+const fbView=()=>FBOK?`<section class="box"><h1>Thank you.</h1><p class="mut">Your message was sent. It goes straight to the person who builds ${BRAND}, and every message is read.</p><button class="btn pri big" data-act="fbback" style="width:100%">Done</button></section>`:`<section class="box"><h1>Send feedback</h1><p class="mut">Tell us what’s confusing, broken or missing, or what you’d love to see. Every message is read.</p><form id="af" novalidate><div class="q"><label class="ql" for="f_msg">Your message</label><textarea id="f_msg" rows="6" maxlength="2000">${esc(FBF.msg)}</textarea></div><div class="q"><label class="ql" for="f_mail">Your email <span class="mut">(optional: only if you want an answer)</span></label><input type="email" id="f_mail" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" value="${esc(FBF.mail)}"></div><div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" id="f_hp" tabindex="-1" autocomplete="off"></label></div><div class="err" role="alert">${esc(S.err)}</div><button class="btn pri big" data-act="dofb" style="width:100%">Send feedback</button></form><p class="meta">We save your message and the page you were on. We save your email only if you type it.</p></section><button class="lk" data-act="fbback">‹ Back</button>`;
+// fbErr(r): the sentence for a feedback problem: no internet, "not open yet" if the SQL has not been run, or the usual message.
+const fbErr=r=>r.net||!r.status?sbNet:r.status===404||(r.j&&r.j.code==="PGRST202")?"Feedback isn’t open yet. Please try again soon.":sbErr(r);
+// fbLink(): the quiet "Send feedback" line under the list pages, My Activities and Search (online mode only). Not on Home (the
+// mission statement stays the very last thing there), not on Settings (it has its own Send feedback button) and not on the
+// Admin page (which lists the messages).
+const fbLink=()=>SBON&&!["Home","Settings","Admin"].includes(S.tab)?`<p class="fbl">Something wrong or missing? <button class="lk" data-act="feedback">Send feedback</button></p>`:"";
 // friendsView(): the Friends page for accounts on this device. A box to add a friend by email, and one row per friend
 // with a Message button.
 function friendsView(){const u=me();return`<h1>Friends</h1><p class="mut">Add friends by email, message them, or share an opportunity.</p><div class="box wide" style="margin:0 0 18px"><div class="err">${esc(S.err)}</div><div class="row"><input type="email" id="fr" placeholder="Friend’s email" style="flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:6px;background:var(--bg)"><button class="btn pri" data-act="addfr">Add friend</button></div></div>${(u.friends||[]).map(e=>`<div class="mail row" style="justify-content:space-between"><div><b>${esc((users[e]||{}).name||e)}</b><div class="meta">${esc(e)}</div></div><button class="btn" data-act="msg" data-to="${esc(e)}">Message</button></div>`).join("")||`<div class="empty">No friends yet. Friends must have a ${BRAND} account on this device for now.</div>`}`}
@@ -1105,18 +1224,18 @@ const shot=(f,alt)=>`<figure class="w-shot"><img src="assets/${f}.webp" alt="${a
 // slTop(corner): the top row of a welcome page: the logo on the left and the corner button on the right.
 const slTop=c=>`<div class="top"><span class="wm2">${WORD}</span>${c}</div>`;
 // slFoot(): the quiet footer at the bottom of every welcome page.
-const slFoot=()=>`<footer class="w-wrap w-foot"><span class="wm2">${WORD}</span><span>Find your thing. Made by a student in Houston, Texas.</span></footer>`;
+const slFoot=()=>`<footer class="w-wrap w-foot"><span class="wm2">${WORD}</span><span>Find your thing. Made by a student in Houston, Texas.</span>${SBON?`<button class="lk" data-act="feedback">Send feedback</button>`:""}</footer>`;
 // slJoin(): the words and the button inside the red block at the end of page 3. A new visitor can make an account (or log in). Someone who can already get in goes Home. Someone logged in who still owes the quiz takes the quiz.
 const slJoin=()=>canEnter()?`<h2>Welcome back.</h2><p>Your matches are waiting on your Home page.</p><button class="wbtn big" data-act="home">Go to my Home</button>`:me()?`<h2>One last step.</h2><p>Take the quiz and ${BRAND} ranks everything for you.</p><button class="wbtn big" data-act="start">Take the quiz</button>`:`<h2>Ready to find your thing?</h2><p>Make a free account, take the quiz and see your matches in about two minutes.</p><button class="wbtn big" data-act="signup">Create a free account</button><div><button class="w-link" data-act="login">I already have an account</button></div>`;
 // slHome(top): welcome page 1. Band 1: the logo row, the headline, the promo paragraph, the main button and two real pictures of the app. Band 2 (white): three reasons. Band 3 (black): the explainer video.
 const slHome=top=>`<div class="w-band w-first"><div class="w-wrap">${top}<div class="w-hero"><div><div class="cap">STARTING AT THE VILLAGE SCHOOL</div><h1>Find your thing${slRd}</h1><p class="w-lead">Take a two-minute quiz and ${BRAND} ranks every club, volunteer spot and program at your school by how well it fits you.</p>${slCta()}<p class="w-fine">Free for students. No payment details needed.</p></div><div class="w-pair">${shot("screen-home","Bulletin’s Home screen on a phone, with counts of saved items and your top matches.")}${shot("screen-school","The School list on a phone, with a match level out of 10 on every club.")}</div></div></div></div><div class="w-band w-white"><div class="w-wrap"><div class="cap">WHY ${BRAND.toUpperCase()}</div><h2>Less searching. More joining.</h2><div class="w-cards"><div class="w-card"><h3>One place for everything</h3><p>School clubs, Houston volunteering and online programs are in one list, not spread across flyers and group chats.</p></div><div class="w-card"><h3>Matched to you</h3><p>Write a few sentences about yourself. Every opportunity gets a match level from 1 to 10.</p></div><div class="w-card"><h3>Free for students</h3><p>Make an account, take the quiz and save what you like. It costs students nothing.</p></div></div></div></div><div class="w-band w-ink"><div class="w-wrap"><div class="cap">THE EXPLAINER</div><h2>Watch how it works.</h2><p class="w-lead">The quiz, the match levels, Explore and saving, in one short video.</p>${videoBox()}</div></div>`;
-// slAbout(top): welcome page 2, About us. Band 1: the headline, the story and the big logo mark. Band 2: how Bulletin got built (four steps) and the three problems that came up. Band 3 (white): the mission in very large type. Band 4: who it is for.
+// slAbout(top): welcome page 2, About us. Band 1: the headline, the story in the owner's own words (why Rohan built it: too much to try and the information scattered across school, online and more) and the big logo mark. Band 2: how Bulletin got built (four steps) and the three problems that came up. Band 3 (white): the mission in very large type. Band 4: who it is for.
 const slAbout=top=>{
  // steps: the four steps of how Bulletin got built [title, one line]. fixes: the three problems and what changed [problem, fix].
  const steps=[["A Google Form quiz","It started as a quiz about what students like."],["Feedback from 8 classmates","Most of them liked the phone design and the quiz."],["A redesign","A shorter quiz, a simpler list, dark mode and a new name and logo."],["A working website","It ranks "+(slN("school")+slN("community")+slN("explore"))+" opportunities for you and saves what you like in your account."]],
   fixes=[["The quiz was too long.","It was shortened."],["The first name was already used by other student programs.","It became "+BRAND+"."],["The first design felt too busy.","It was simplified."]];
  // The page: the four bands, with the two lists above turned into rows.
- return`<div class="w-band w-first"><div class="w-wrap">${top}<div class="w-about"><div><div class="cap">ABOUT US</div><h1>Built by a student, for students.</h1><p class="w-lead">${BRAND} started with a student at The Village School in Houston who noticed that great clubs were hard to find. It began as a Google Form quiz, got feedback from classmates, and grew into a website.</p></div><div class="w-mark">${PIN}</div></div></div></div><div class="w-band w-line"><div class="w-wrap"><div class="cap">HOW IT GOT BUILT</div><h2>From a Google Form to a website.</h2><ol class="w-time">${steps.map(([h,t],i)=>`<li><span class="w-num">${i+1}</span><h3>${h}</h3><p>${t}</p></li>`).join("")}</ol><div class="w-fix">${fixes.map(([a,b])=>`<div><b>${a}</b><span><span aria-hidden="true">→ </span>${b}</span></div>`).join("")}</div></div></div><div class="w-band w-white"><div class="w-wrap"><div class="mis"><div class="cap">OUR MISSION</div><p>${MISSION}${slRd}</p></div></div></div><div class="w-band"><div class="w-wrap"><div class="blk"><div class="cap">WHO IT IS FOR</div><h2>Students, and the people who help them.</h2><p class="w-lead">Middle school, high school and college students, and the clubs and organizations that want to meet them.</p><div class="w-who"><div><strong>Students</strong><span>Take the quiz and get matches.</span></div><div><strong>Parents and guardians</strong><span>Answer the quiz about your child.</span></div><div><strong>Teachers and counselors</strong><span>Answer the quiz about a student you are helping.</span></div><div><strong>Clubs and organizations</strong><span>Coming soon: post opportunities for students to find.</span></div></div></div></div></div>`};
+ return`<div class="w-band w-first"><div class="w-wrap">${top}<div class="w-about"><div><div class="cap">ABOUT US</div><h1>Built by a student, for students.</h1><p class="w-lead">Hi, I’m Rohan, a student at The Village School in Houston. There was so much I wanted to try, but the information was scattered across school, online and more, so I couldn’t find the opportunities that were right for me.</p><p class="w-lead">So I built ${BRAND}: one place that ranks them for you. It began as a Google Form quiz, got feedback from classmates, and grew into a website.</p></div><div class="w-mark">${PIN}</div></div></div></div><div class="w-band w-line"><div class="w-wrap"><div class="cap">HOW IT GOT BUILT</div><h2>From a Google Form to a website.</h2><ol class="w-time">${steps.map(([h,t],i)=>`<li><span class="w-num">${i+1}</span><h3>${h}</h3><p>${t}</p></li>`).join("")}</ol><div class="w-fix">${fixes.map(([a,b])=>`<div><b>${a}</b><span><span aria-hidden="true">→ </span>${b}</span></div>`).join("")}</div></div></div><div class="w-band w-white"><div class="w-wrap"><div class="mis"><div class="cap">OUR MISSION</div><p>${MISSION}${slRd}</p></div></div></div><div class="w-band"><div class="w-wrap"><div class="blk"><div class="cap">WHO IT IS FOR</div><h2>Students, and the people who help them.</h2><p class="w-lead">Middle school, high school and college students, and the clubs and organizations that want to meet them.</p><div class="w-who"><div><strong>Students</strong><span>Take the quiz and get matches.</span></div><div><strong>Parents and guardians</strong><span>Answer the quiz about your child.</span></div><div><strong>Teachers and counselors</strong><span>Answer the quiz about a student you are helping.</span></div><div><strong>Clubs and organizations</strong><span>Coming soon: post opportunities for students to find.</span></div></div></div></div></div>`};
 // slStart(top): welcome page 3, Get started. Band 1: the headline, the promo line and the three big numbers (counted from the data). Band 2 (white): the three steps, each with a real picture. Band 3: the plan card (Students FREE; Schools and organizations COMING SOON, with the waitlist link). Band 4 (red): the sign-up block.
 const slStart=top=>{
  // nums: [how many, what they are] for the three big numbers. They are counted from DATA, so they are always right.
@@ -1186,14 +1305,14 @@ function quizStage(){const p=PAGES[S.step],n=PAGES.length,w=who();
  return`<section class="fs left"><div class="qh"><span class="wm2">${WORD}</span><span class="mut">${S.step+1} of ${n}</span></div><div class="segp">${PAGES.map((_,i)=>`<i class="${i<=S.step?"on":""}"></i>`).join("")}</div><div class="eyebrow">INTEREST QUIZ: TELL US ABOUT ${w?w.toUpperCase():"YOU"}</div><h1>${qt(p,"title","tp")}</h1><p class="mut">There are no wrong answers.</p>${p.intro?`<p class="mut">${qt(p,"intro","ip")}</p>`:""}${p.q.map(field).join("")}<div class="err">${esc(S.err)}</div><div class="qf"><button class="btn" data-act="${S.step?"back":"qback"}">‹ Back</button><button class="btn pri" data-act="next">${S.step===n-1?"See my matches →":"Next →"}</button></div><p class="note">${privNote()}</p></section>`}
 // stageView(): picks which full-screen stage to draw from S.stage: the welcome screens, account step, log in or sign
 // up, email code, forgot password, change password, waitlist, quiz step, quiz or loading.
-function stageView(){const g=S.stage;return g==="intro"?slideView():g==="auth"?authStage():g==="login"||g==="signup"?`<section class="fs">${authView(g==="login"?"Login":"Signup")}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="verify"?`<section class="fs">${verView()}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="chpw"?`<section class="fs">${pwView()}</section>`:g==="forgot"?`<section class="fs">${fpView()}</section>`:g==="waitlist"?`<section class="fs">${wlView()}</section>`:g==="prompt"?promptStage():g==="quiz"?quizStage():g==="loading"?loadStage():""}
+function stageView(){const g=S.stage;return g==="intro"?slideView():g==="auth"?authStage():g==="login"||g==="signup"?`<section class="fs">${authView(g==="login"?"Login":"Signup")}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="verify"?`<section class="fs">${verView()}<button class="lk" data-act="back2">‹ Back</button></section>`:g==="chpw"?`<section class="fs">${pwView()}</section>`:g==="forgot"?`<section class="fs">${fpView()}</section>`:g==="waitlist"?`<section class="fs">${wlView()}</section>`:g==="feedback"?`<section class="fs">${fbView()}</section>`:g==="prompt"?promptStage():g==="quiz"?quizStage():g==="loading"?loadStage():""}
 // runLoad(): fills the loading bar in random steps. When it reaches 100 it opens the app on Home. If the person has
 // left the loading stage it stops.
 function runLoad(){let p=4;const t=setInterval(()=>{if(S.stage!=="loading"){clearInterval(t);return}p=Math.min(100,p+6+Math.random()*12);const b=$("pb");if(b){b.style.width=p+"%";$("pp").textContent=Math.round(p)+"%"}if(p>=100){clearInterval(t);S.stage="app";go("Home")}},140)}
 /* ---------- app views ---------- */
 // the ranked opportunities in one tab (School, Community or Explore), for this person
 // rowsFor(sc): the ranked opportunities of one tab (School, Community or Explore) that make sense for this person.
-const rowsFor=sc=>pool().filter(r=>r.o.scope===sc);
+const rowsFor=sc=>pool().filter(r=>r.o.scope===sc&&!r.o.fl);
 // TY: nicer names for two opportunity types when they are shown on a card.
 const TY={"Team":"Academic team","Honor Society":"Honor society"};
 // sd(t): the first sentence of a description, cut to about 84 characters on a whole word, for the short card view.
@@ -1202,13 +1321,14 @@ function sd(t){let f=String(t||"").split(/[.!?]\s/)[0].replace(/\.$/,"");if(f.le
 // the person is doing it, and np() hides "Not provided" and "Varies".
 function card(r){const o=r.o,id=o.id,open=S.open[id],sv=S.saved[id],mine=S.mine[id],np=v=>v&&!/^(Not provided|Varies)$/.test(v)?v:"";
  // The top of the card: the save (bookmark) button, the name, the type (with the sponsor or host and the room when
- // open), the description (short, or full when open) and when and where it meets. When the card is open it also shows
- // more details: why it ranks here, time, grades, status, who it suits, how to join, format, cost, key dates, a
+ // open), the description (short, or full when open), for a high match (8 or more) the line "Why it matched" (two
+ // reasons, or up to four when open) and when and where it meets. When the card is open it also shows
+ // more details: why it ranks here (for the lower matches, which have no "Why it matched" line), time, grades, status, who it suits, how to join, format, cost, key dates, a
  // website link, notes and the buttons "I'm already in this" and message the organizer. At the bottom: the match
- // level meter (or "Take the quiz for a match score" when there is no quiz yet) and the Explore or Hide button.
- return`<article class="it2${open?" open":""}"><button class="bm${sv?" on":""}" data-act="save" data-id="${id}" aria-label="Save">${sv?IC.bmf:IC.bm}</button><h3>${esc(o.name)}</h3><div class="sub">${esc(TY[o.type]||o.type)}${open?` · ${o.scope==="School"?"Sponsor":"Host"}: ${esc(o.sponsor)}`:np(o.meets)?` · ${esc(o.meets)}`:""}${mine?" · You’re in this":""}</div><p class="ds${open?"":" one"}">${esc(open?o.description:sd(o.description))}</p>${open?`<div class="mt2">${np(o.meets)?`<b>Meets:</b> ${esc(o.meets)}`:""}${np(o.location)?` · <b>${o.scope==="School"?"Room":"Where"}:</b> ${esc(o.location)}`:""}</div>`:""}
-${open?`<div class="more">${r.why?`<span><b>Why it ranks here:</b> ${esc(r.why)}</span>`:""}${np(o.time_commitment)?`<span><b>Time:</b> ${esc(o.time_commitment)}</span>`:""}<span><b>Grades:</b> ${esc(o.grades)}</span><span><b>Status:</b> ${esc(o.status)}</span><span><b>Who it suits:</b> ${esc(fitList(o))}</span><span><b>How to join:</b> ${esc(o.how_to_join)}</span><span><b>Format:</b> ${esc(o.format)}</span><span><b>Cost / pay:</b> ${esc(o.cost)} · ${esc(o.paid)}</span>${o.key_dates?`<span><b>Key dates:</b> ${esc(o.key_dates)}</span>`:""}${o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Visit website</a>`:""}${o.notes?`<span class="meta">${esc(o.notes)}</span>`:""}<div class="row"><button class="btn" data-act="mine" data-id="${id}">${mine?"Remove from I’m doing":"I’m already in this"}</button><button class="btn" data-act="msgorg" data-id="${id}">Message organizer</button><button class="btn" data-act="share" data-id="${id}">Share with a friend</button></div></div>`:""}
-<div class="foot">${S.done?`<span class="mm"><b>Match level</b><span class="meter"><i style="width:${r.score*10}%"></i></span>${r.score} / 10</span>`:`<span class="hint">Take the quiz for a match score</span>`}<button class="btn pri" data-act="explore" data-id="${id}">${open?"Hide":"Explore"}</button></div></article>`}
+ // level meter (or "Take the quiz for a match score" when there is no quiz yet; a flyer with a low match shows no meter) and the Explore or Hide button.
+ return`<article class="it2${open?" open":""}"><button class="bm${sv?" on":""}" data-act="save" data-id="${id}" aria-label="Save">${sv?IC.bmf:IC.bm}</button><h3>${esc(o.name)}</h3><div class="sub">${esc(TY[o.type]||o.type)}${open?` · ${o.scope==="School"?"Sponsor":"Host"}: ${esc(o.sponsor)}`:np(o.meets)?` · ${esc(o.meets)}`:""}${mine?" · You’re in this":""}</div><p class="ds${open?"":" one"}">${esc(open?o.description:sd(o.description))}</p>${whyHigh(r)?`<p class="why"><b>Why it matched:</b> ${esc(whySay(r,open?4:2).join(" · "))}</p>`:""}${open?`<div class="mt2">${np(o.meets)?`<b>${o.fl?"When":"Meets"}:</b> ${esc(o.meets)}`:""}${np(o.location)?` · <b>${o.scope==="School"&&!o.fl?"Room":"Where"}:</b> ${esc(o.location)}`:""}</div>`:""}
+${open?`<div class="more">${r.why&&!whyHigh(r)&&!o.fl?`<span><b>Why it ranks here:</b> ${esc(r.why)}</span>`:""}${np(o.time_commitment)?`<span><b>Time:</b> ${esc(o.time_commitment)}</span>`:""}<span><b>Grades:</b> ${esc(o.grades)}</span><span><b>Status:</b> ${esc(o.status)}</span><span><b>Who it suits:</b> ${esc(fitList(o))}</span><span><b>How to join:</b> ${esc(o.how_to_join)}</span><span><b>Format:</b> ${esc(o.format)}</span><span><b>Cost / pay:</b> ${esc(o.cost)} · ${esc(o.paid)}</span>${o.key_dates?`<span><b>Key dates:</b> ${esc(o.key_dates)}</span>`:""}${o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Visit website</a>`:""}${o.notes?`<span class="meta">${esc(o.notes)}</span>`:""}<div class="row"><button class="btn" data-act="mine" data-id="${id}">${mine?"Remove from I’m doing":"I’m already in this"}</button><button class="btn" data-act="msgorg" data-id="${id}">Message organizer</button><button class="btn" data-act="share" data-id="${id}">Share with a friend</button></div></div>`:""}
+<div class="foot">${S.done?showScore(r)?`<span class="mm"><b>Match level</b><span class="meter"><i style="width:${r.score*10}%"></i></span>${r.score} / 10</span>`:`<span></span>`:`<span class="hint">Take the quiz for a match score</span>`}<button class="btn pri" data-act="explore" data-id="${id}">${open?"Hide":"Explore"}</button></div></article>`}
 // cards(rows): draws a list of cards, or "Nothing here yet."
 const cards=rows=>rows.length?`<div class="lst">${rows.map(card).join("")}</div>`:`<div class="empty">Nothing here yet.</div>`;
 // the big "Take the quiz" box, for people who are allowed in without the quiz (admins) and have not taken it
@@ -1236,18 +1356,18 @@ function listView(tab){const all=rowsFor(tab),cm=new Map();for(const r of all)cm
   H={School:none?[esc(nm?nm+(pl?" · "+pl:""):"Your school"),"Clubs and teams"]:["THE VILLAGE SCHOOL · 2026–27","Clubs at your school"],Community:far?["NEAR ZIP "+esc(S.ans.zip),"Community"]:["HOUSTON, TEXAS","Community"],Explore:["ANYWHERE","Explore"]}[tab];
  // The page: the quiz banner if needed, the headings, the school or ZIP search box for people outside the school or
  // Houston, the category chips with the count and the Retake quiz button, then the cards with Show more.
- return`${quizBanner()}<div class="eyebrow">${H[0]}</div><h1>${H[1]}</h1><p class="mut">${S.done?"Best matches first.":isOrg()?"This is what students see.":"Not sorted for you yet."}</p>${none?schoolBox():far?nearBox():""}<div class="tb"><div class="chips">${cats.map(c=>`<button class="chp${S.cat===c?" on":""}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div><div class="cnt"><span>${rows.length} ${tab==="School"?"clubs and teams":"opportunities"}</span>${S.done?`<button class="btn pri" data-act="quiz">Retake quiz</button>`:""}</div></div>${cards(shown)}${rows.length>S.lim?`<div class="more2"><button class="btn" data-act="more">${rows.length-S.lim>MORE?`Show ${MORE} more · ${rows.length-S.lim} left`:`Show the last ${rows.length-S.lim}`}</button></div>`:""}${S.done&&rows.length?`<p class="meta" style="margin-top:18px">Match scores are estimates based on your answers.</p>`:""}`}
+ return`${quizBanner()}<div class="eyebrow">${H[0]}</div><h1>${H[1]}</h1><p class="mut">${S.done?"Best matches first.":isOrg()?"This is what students see.":"Not sorted for you yet."}</p>${tab==="School"?flyerBox():""}${none?schoolBox():far?nearBox():""}<div class="tb"><div class="chips">${cats.map(c=>`<button class="chp${S.cat===c?" on":""}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div><div class="cnt"><span>${rows.length} ${tab==="School"?"clubs and teams":"opportunities"}</span>${S.done?`<button class="btn pri" data-act="quiz">Retake quiz</button>`:""}</div></div>${cards(shown)}${rows.length>S.lim?`<div class="more2"><button class="btn" data-act="more">${rows.length-S.lim>MORE?`Show ${MORE} more · ${rows.length-S.lim} left`:`Show the last ${rows.length-S.lim}`}</button></div>`:""}${S.done&&rows.length?`<p class="meta" style="margin-top:18px">Match scores are estimates based on your answers.</p>`:""}`}
 // emptyState(t,d,b): a centered box with a title, a sentence and one button, used when a list is empty.
 const emptyState=(t,d,b)=>`<div class="es"><div class="esi">${IC.bm}</div><h2>${t}</h2><p class="mut">${d}</p><button class="btn pri" data-tab="School">${b}</button></div>`;
 // fromQuiz(): the extra part under Saved and I'm doing: "Coming up" with the key dates of the best matches, and ideas
 // for what to look at next.
-function fromQuiz(){const R=pool(),a=S.ans,tp=topics(),dates=R.filter(r=>r.o.key_dates).sort((x,y)=>y.score-x.score).slice(0,4);
+function fromQuiz(){const a=S.ans,tp=topics(),dates=upcoming(4);
  return`<h2>Coming up</h2>${dates.map(r=>`<div class="mail row" style="justify-content:space-between"><div><b>${esc(r.o.name)}</b><div class="meta">${esc(r.o.key_dates)}</div></div><button class="lk" data-act="viewopp" data-id="${r.o.id}">View →</button></div>`).join("")||`<div class="empty">No dates yet.</div>`}<h2>What we heard</h2>${a.self?`<p class="quote">“${esc(a.self)}”</p>`:""}<p>Your answers point most to <b>${esc(tp.join(", ")||"a wide mix of interests")}</b>.</p>`}
 // THEMES: the colour themes in Settings: the saved name, the label and the colour of its swatch.
 const THEMES=[["auto","Device default","#8A8A90"],["light","Light","#F3F3F4"],["dark","Dark","#111113"],["forest","Forest","#1F4D36"],["yellow","Classic yellow","#F7D63E"],["marker","Marker","#000000"]];
 // myView(): the My Activities page. R is the ranked list, sv the saved ones, dn the ones the person is doing, seg the
 // section being shown (X holds the extra sections: Friends, Messages, Post).
-function myView(){const R=results(),u=me(),sv=R.filter(r=>S.saved[r.o.id]),dn=R.filter(r=>S.mine[r.o.id]),seg=S.seg,X={friends:"Friends",inbox:"Messages",post:"Post"};
+function myView(){const R=results(),u=me(),sv=R.filter(r=>S.saved[r.o.id]&&live(r.o)),dn=R.filter(r=>S.mine[r.o.id]&&live(r.o)),seg=S.seg,X={friends:"Friends",inbox:"Messages",post:"Post"};
  // The buttons at the top: Saved and I'm doing with counts, plus the extra section if one is open.
  const segs=[["saved","Saved",sv.length],["doing","I’m doing",dn.length],...(X[seg]?[[seg,X[seg]]]:[])];
  // The content of the chosen section: saved cards, I'm doing cards (or a friendly empty box), a "Log in to continue"
@@ -1269,20 +1389,21 @@ function admHit(q,parts){const w=String(q||"").toLowerCase().split(/\s+/).filter
  if(!w.length)return true;
  // Puts the row's texts together in lower case and checks each typed word against it.
  const h=parts.filter(Boolean).join(" ").toLowerCase();return w.every(x=>h.includes(x))}
-// admRows(w): the rows of one Admin list that match its search box. w is "a" for accounts or "w" for the waitlist. An
-// account is searched by name, email, role and the school it put on the waitlist; a waitlist entry by school, email
-// and note.
+// admRows(w): the rows of one Admin list that match its search box. w is "a" for accounts, "w" for the waitlist or "f" for
+// feedback. An account is searched by name, email, role and the school it put on the waitlist; a waitlist entry by
+// school, email and note; a feedback message by its text, the email and the page it came from.
 function admRows(w){const d=ADM||{},q=ADMQ[w];
+ if(w==="f")return((ADMF&&ADMF.rows)||[]).filter(r=>admHit(q,[r.message,r.email,r.page]));
  if(w==="a")return(Array.isArray(d.accounts_list)?d.accounts_list:[]).filter(a=>admHit(q,[a.name,a.email,a.role,a.provider?"provider":"",a.wl_org]));
  return(d.waitlist_rows||[]).filter(r=>admHit(q,[r.org,r.email,r.note]))}
 // admLine(w): the small line above a list. While someone is searching it says how many rows match. When nothing is
 // typed it says what can be searched. When the database holds more rows than the page loaded (the newest 500), it
 // adds that, and where the rest are.
-function admLine(w){const d=ADM||{},all=w==="a"?(d.accounts_list||[]):(d.waitlist_rows||[]),total=Number(w==="a"?d.accounts:d.waitlist)||all.length,q=ADMQ[w].trim(),
+function admLine(w){const d=ADM||{},all=w==="a"?(d.accounts_list||[]):w==="f"?((ADMF&&ADMF.rows)||[]):(d.waitlist_rows||[]),total=Number(w==="a"?d.accounts:w==="f"?(ADMF&&ADMF.n):d.waitlist)||all.length,q=ADMQ[w].trim(),
   // t: the first sentence: the match count, or the hint.
-  t=q?`${admRows(w).length.toLocaleString()} of ${all.length.toLocaleString()} match.`:`Type part of ${w==="a"?"a name or an email":"a school, an email or a note"} to find one.`;
+  t=q?`${admRows(w).length.toLocaleString()} of ${all.length.toLocaleString()} match.`:`Type part of ${w==="a"?"a name or an email":w==="f"?"a message or an email":"a school, an email or a note"} to find one.`;
  // Adds the "only the newest are loaded" sentence when it applies.
- return total>all.length?`${t} Only the newest ${all.length.toLocaleString()} of ${total.toLocaleString()} are loaded here. ${w==="a"?"Everyone is in Supabase, Authentication, Users.":"The rest are in Supabase, Table Editor, waitlist."}`:t}
+ return total>all.length?`${t} Only the newest ${all.length.toLocaleString()} of ${total.toLocaleString()} are loaded here. ${w==="a"?"Everyone is in Supabase, Authentication, Users.":w==="f"?"The rest are in Supabase, Table Editor, feedback.":"The rest are in Supabase, Table Editor, waitlist."}`:t}
 // admTag(t): a small boxed tag, like "On the waitlist: ...". The text is escaped.
 const admTag=t=>`<span class="ad-t">${esc(t)}</span>`;
 // admAcc(a): one account: name, an "On the waitlist" tag if it applies, email, then role, joined date and last log in,
@@ -1291,12 +1412,27 @@ const admAcc=a=>`<div class="ad-a"><b>${esc(a.name||"No name")}</b>${a.wl_org?ad
 // admWl(r): one waitlist entry: the school or organization, the date, the email (with a "Has an account" tag if it
 // applies) and the note. Everything typed by visitors goes through esc().
 const admWl=r=>`<div class="ad-w"><b>${esc(r.org)}</b><span class="meta">${esc(fmt(r.created_at))}</span><span class="em">${esc(r.email)}${r.has_account?admTag("Has an account"):""}</span>${r.note?`<span class="meta ad-nt">${esc(r.note)}</span>`:""}</div>`;
+// admFb(r): one feedback message: the date, the page it came from (as a tag), the email if the person gave one (or a grey
+// "No email"), and the message itself. Everything the visitor typed goes through esc().
+const admFb=r=>`<div class="ad-f"><div class="ad-fh"><span class="meta">${esc(fmt(r.created_at))}</span>${r.page?admTag(r.page):""}${r.email?`<span class="em">${esc(r.email)}</span>`:`<span class="meta nm">No email</span>`}</div><div class="ad-fm">${esc(r.message)}</div></div>`;
 // admList(w): what goes inside a scroll area: the rows that match the search box, or one plain line when none do (the
 // typed text is escaped).
-function admList(w){const r=admRows(w),q=ADMQ[w].trim();return r.length?r.map(w==="a"?admAcc:admWl).join(""):`<div class="empty">${q?`Nothing matches “${esc(q)}”.`:w==="a"?"No accounts yet.":"Nobody has joined yet."}</div>`}
+function admList(w){const r=admRows(w),q=ADMQ[w].trim();return r.length?r.map(w==="a"?admAcc:w==="f"?admFb:admWl).join(""):`<div class="empty">${q?`Nothing matches “${esc(q)}”.`:w==="a"?"No accounts yet.":w==="f"?"No feedback yet.":"Nobody has joined yet."}</div>`}
 // admDraw(w): draws only the rows and the line above them again, so the search box keeps its cursor and its text while
 // someone types. The list jumps back to the top for each new search.
 function admDraw(w){const l=$("adm_"+w+"_list"),n=$("adm_"+w+"_n");if(l){l.innerHTML=admList(w);l.scrollTop=0}if(n)n.textContent=admLine(w)}
+// admFbBox(): everything inside the Feedback box on the Admin page: the title (with the count once the messages have
+// loaded), then one of: a note that feedback.sql has not been run, a short error, "Loading…", "No feedback yet.", or a
+// search box with the messages in a scroll box.
+function admFbBox(){const t=`<h2>Feedback${ADMF?` (${Number(ADMF.n||0).toLocaleString()})`:""}</h2>`;
+ // feedback.sql has not been run in Supabase yet.
+ if(ADMFNO)return t+`<p class="mut" style="margin:0">Feedback isn’t turned on yet. Run supabase/feedback.sql in the Supabase SQL Editor, then tap Refresh.</p>`;
+ // The messages could not be loaded.
+ if(ADMFERR)return t+`<div class="inf" role="alert">${esc(ADMFERR)}</div>`;
+ // Still loading.
+ if(!ADMF)return t+`<p class="mut" role="status" style="margin:0">Loading…</p>`;
+ // Loaded: a search box over the newest 500 and the list in a scroll box (or "No feedback yet.").
+ return t+(ADMF.rows.length?`<input class="ad-q" id="adm_q_f" type="search" value="${esc(ADMQ.f)}" placeholder="Search a message or an email" aria-label="Search feedback" aria-controls="adm_f_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_f_n" role="status">${esc(admLine("f"))}</p><div class="ad-sc" id="adm_f_list" tabindex="0" role="region" aria-label="Feedback, scrollable list">${admList("f")}</div>`:`<div class="empty">No feedback yet.</div>`)}
 // adminView(): the Admin page. d is the numbers from the database (ADM) and head is the heading with the signed-in
 // email.
 function adminView(){const d=ADM,head=`<div class="eyebrow">ADMIN</div><h1>Admin</h1><p class="mut">Only accounts on your admin list can see this page. You’re signed in as <b class="em">${esc(SBS&&SBS.email)}</b>.</p>`;
@@ -1313,16 +1449,28 @@ function adminView(){const d=ADM,head=`<div class="eyebrow">ADMIN</div><h1>Admin
   rr=x=>`<div class="ad-r"><span>${esc(x.name)}</span><b>${n(x.n)}</b></div>`,
   // acc: the accounts list (null when the database's admin SQL is the older one without it).
   acc=Array.isArray(d.accounts_list)?d.accounts_list:null;
- // The page: Refresh and Open the app buttons, the six number boxes, the waitlist (with Copy emails, Copy as
+ // The page: Refresh and Open the app buttons, the six number boxes, the feedback messages (a search box and a scrolling
+ // list), the waitlist (with Copy emails, Copy as
  // spreadsheet, a search box and a scrolling list), the accounts (a search box and a scrolling list), the 14-day
  // bar chart, and Most saved, Schools and Grades. Every name and email is escaped so nobody can slip in HTML.
- return head+`<div class="row ad-top"><button class="btn" data-act="admload"${ADMBUSY?" disabled":""}>${ADMBUSY?"Refreshing…":"Refresh"}</button><button class="btn" data-tab="Home">Open the app</button></div>
+ return head+`<div class="row ad-top"><button class="btn" data-act="admload"${ADMBUSY?" disabled":""}>${ADMBUSY?"Refreshing…":"Refresh"}</button><button class="btn" data-tab="Home">Open the app</button><button class="btn" data-act="uvon">View as a student</button></div>
 <div class="ad-stats">${tiles.map(([l,v])=>`<div class="ad-s"><div class="ad-n">${n(v)}</div><div class="ad-l">${l}</div></div>`).join("")}</div>
+<section class="pnl" id="adm_fb">${admFbBox()}</section>
 <section class="pnl"><h2>Waitlist (${n(d.waitlist)})</h2>${rows.length?`<div class="row"><button class="btn" data-act="admcopy" data-v="emails">Copy emails</button><button class="btn" data-act="admcopy" data-v="sheet">Copy as spreadsheet</button></div><p class="meta" id="admnote" role="status"></p><input class="ad-q" id="adm_q_w" type="search" value="${esc(ADMQ.w)}" placeholder="Search school, email or note" aria-label="Search the waitlist" aria-controls="adm_w_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_w_n" role="status">${esc(admLine("w"))}</p><div class="ad-sc" id="adm_w_list" tabindex="0" role="region" aria-label="Waitlist, scrollable list">${admList("w")}</div>`:`<div class="empty">Nobody has joined yet.</div>`}</section>
 <section class="pnl"><h2>Accounts (${n(d.accounts)})</h2>${acc===null?`<p class="mut" style="margin:0">Names and emails aren’t turned on yet. Run the newest admin.sql in Supabase, then tap Refresh.</p>`:acc.length?`<input class="ad-q" id="adm_q_a" type="search" value="${esc(ADMQ.a)}" placeholder="Search name or email" aria-label="Search accounts" aria-controls="adm_a_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_a_n" role="status">${esc(admLine("a"))}</p><div class="ad-sc" id="adm_a_list" tabindex="0" role="region" aria-label="Accounts, scrollable list">${admList("a")}</div>`:`<div class="empty">No accounts yet.</div>`}</section>
 <section class="pnl"><h2>New accounts, last 14 days</h2>${days.length?`<div class="ad-bars" role="img" aria-label="New accounts per day from ${esc(dd(days[0].day))} to today: ${days.map(x=>x.n).join(", ")}">${days.map(x=>`<i class="${x.n?"":"z"}" style="height:${x.n?Math.max(6,Math.round(x.n/mx*100)):3}%" title="${esc(dd(x.day))}: ${x.n}"></i>`).join("")}</div><div class="ad-ax"><span>${esc(dd(days[0].day))}</span><span>Today</span></div>`:`<div class="empty">Nothing yet.</div>`}</section>
 <div class="ad-two"><section class="pnl"><h2>Most saved</h2>${list(d.top_saved,t=>{const o=ALL.find(x=>x.id===t.opp_id);return rr({name:o?o.name:t.opp_id,n:t.n})})}</section><section class="pnl"><h2>Schools</h2>${list(d.schools,rr)}<h2 style="margin-top:22px">Grades</h2>${list(d.grades,rr)}</section></div>
 <p class="meta">${ADMAT?"Updated "+esc(new Date(ADMAT).toLocaleTimeString([],{timeStyle:"short"}))+". ":""}Accounts show name, email and dates. Nobody’s quiz answers or saved items are shown. <a href="https://supabase.com/dashboard/project/urotelcllngtcctheelb" target="_blank" rel="noopener">Open Supabase</a></p>`}
+// uvOn(): the Admin page's "View as a student" button. Sets the admin's own answers and lists aside and shows the made-up
+// student's, starting on Home. Only a real admin can do it.
+function uvOn(){if(UV||!sbAdmin())return;
+ const keep={};for(const k of["ans","done","saved","mine","open","toured","cat","lim","seg"])keep[k]=S[k];
+ UV={keep,acct:{...UVSTUDENT.acct},note:""};
+ S.ans=JSON.parse(JSON.stringify(UVSTUDENT.ans));S.done=true;S.saved=Object.fromEntries(UVSTUDENT.saved.map(x=>[x,true]));S.mine=Object.fromEntries(UVSTUDENT.mine.map(x=>[x,true]));S.open={};S.seg="saved";S.stage="app";S.q="";ck="";TOUR=null;TLIST=null;
+ go("Home",{compose:null})}
+// uvOff(): the "Back to admin" button. Puts the admin's own answers and lists back (the made-up student's are dropped)
+// and opens the Admin page.
+function uvOff(){if(!UV)return;Object.assign(S,UV.keep);UV=null;S.stage="app";S.q="";ck="";TOUR=null;TLIST=null;go("Admin",{compose:null})}
 /* ---------- Home: a short summary of everything in the app ---------- */
 // shortens long text to about n characters, ending on a whole word
 const cut=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,Math.max(1,t.lastIndexOf(" ",n)))+"…":t};
@@ -1330,11 +1478,19 @@ const cut=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,Math.max(1,t.lastI
 const tile=(n,l,seg)=>`<button class="ht" data-act="goseg" data-v="${seg}"><b>${n}</b><span>${l}</span></button>`;
 // one opportunity as a short row: its name, what kind it is, the match level and a save button
 function hrow(r){
- const o=r.o,sv=S.saved[o.id],m=o.meets&&!/^(Not provided|Varies)$/.test(o.meets)?" · "+o.meets:"";
- return`<div class="hr"><div class="hn"><button class="lk hl" data-act="viewopp" data-id="${o.id}">${esc(o.name)}</button><div class="meta">${esc((TY[o.type]||o.type)+m)}</div></div>${S.done?`<span class="hm" title="Match level, 1 to 10">${r.score}<small>/10</small></span>`:""}<button class="bm${sv?" on":""}" data-act="save" data-id="${o.id}" aria-label="Save">${sv?IC.bmf:IC.bm}</button></div>`}
+ // act: what tapping the name does. A flyer in the Happening soon box on the School tab opens right there (its card takes the row's place); everything else opens on its own tab.
+ const o=r.o,sv=S.saved[o.id],m=o.meets&&!/^(Not provided|Varies)$/.test(o.meets)?" · "+o.meets:"",act=o.fl&&S.tab==="School"?"explore":"viewopp";
+ return`<div class="hr"><div class="hn"><button class="lk hl" data-act="${act}" data-id="${o.id}">${esc(o.name)}</button><div class="meta">${esc((TY[o.type]||o.type)+m)}</div>${whyHigh(r)?`<div class="meta hw"><b>Why it matched:</b> ${esc(whySay(r,2).join(" · "))}</div>`:""}</div>${S.done&&showScore(r)?`<span class="hm" title="Match level, 1 to 10">${r.score}<small>/10</small></span>`:""}<button class="bm${sv?" on":""}" data-act="save" data-id="${o.id}" aria-label="Save">${sv?IC.bmf:IC.bm}</button></div>`}
+// flyers(): the flyers that have not ended and suit this person (people at The Village School), the nearest date first. The ones with no date (ongoing) come after the dated ones, best match first.
+const flyers=()=>pool().filter(r=>r.o.fl).sort((a,b)=>(a.o.when||"9999-99-99").localeCompare(b.o.when||"9999-99-99")||b.score-a.score);
+// flyerBox(): the "Happening soon" box at the top of the School tab: the live flyers from the school newsletter as short rows. Opening one shows its full card in the row's place. Nothing at all when there are none (other schools, or all of them have ended).
+function flyerBox(){const rows=flyers();if(!rows.length)return"";
+ return`<section class="hs fly" aria-label="Happening soon"><div class="hh"><h3>Happening soon</h3><span class="meta">From the school newsletter</span></div>${rows.map(r=>S.open[r.o.id]?card(r):hrow(r)).join("")}</section>`}
+// upcoming(n): up to n things for "Coming up". First the flyers with a date, nearest first. Then the best matches that have key dates (a flyer with no date is left out: its key dates are rules, not days).
+const upcoming=n=>{const R=pool(),f=R.filter(r=>r.o.fl&&r.o.when).sort((a,b)=>a.o.when.localeCompare(b.o.when)),rest=R.filter(r=>r.o.key_dates&&!r.o.fl).sort((x,y)=>y.score-x.score);return[...f,...rest].slice(0,n)};
 // the best three in one tab, or a short note when this person has nothing in that tab
 function hsec(tab,title,note){
- const rows=pool().filter(r=>r.o.scope===tab&&!S.mine[r.o.id]).slice(0,3);
+ const rows=pool().filter(r=>r.o.scope===tab&&!r.o.fl&&!S.mine[r.o.id]).slice(0,3);
  return`<section class="hs"><div class="hh"><h3>${title}</h3><button class="lk" data-tab="${tab}">See all →</button></div>${note?`<p class="mut">${note}</p>`:rows.map(hrow).join("")||`<div class="empty">Nothing here yet.</div>`}</section>`}
 // missionBlock(): the "Our mission" section at the bottom of Home: a small label and the mission statement in large
 // type, ending with a red full stop.
@@ -1344,8 +1500,8 @@ function homeView(){
  // u: the account (nothing for a guest). w: who the quiz is about ("", "your child" or "the student"). first: the
  // first name, made safe, for the greeting.
  const u=me(),w=who(),first=u?esc(String(u.name||"").split(" ")[0]):"",
-  // cnt(m): how many items in a saved or doing map are really on.
-  cnt=m=>Object.keys(m).filter(k=>m[k]).length,
+  // cnt(m): how many items in a saved or doing map are really on (a flyer that has ended is not counted).
+  cnt=m=>liveKeys(m).length,
   // inbox: how many messages the person has received. friends: how many friends they have.
   inbox=u?msgs.filter(m=>m.to===u.email).length:0,friends=u?(u.friends||[]).length:0,
   // head: the top of the page: the HOME label and the greeting.
@@ -1362,9 +1518,9 @@ function homeView(){
   // opportunity button, their listings, shortcuts to School, Community and Explore, and the mission at the bottom.
   return head+`<p class="mut">${u.org?esc(u.org)+" · ":""}You post opportunities for students to find.</p>${admin}<div class="hts">${tile(mine.length,"Your listings","post")}${tile(pending,"Pending review","post")}${tile(inbox,"Messages","inbox")}${tile(friends,"Friends","friends")}</div><div class="row hp1"><button class="btn pri" data-act="goseg" data-v="post">Post an opportunity</button></div><h2>Your listings</h2>${mine.length?`<div class="hs">${mine.map(o=>`<div class="hr"><div class="hn"><b>${esc(o.name)}</b><div class="meta">${esc(o.scope)} · ${esc(o.status)}</div></div></div>`).join("")}</div>`:`<div class="empty">You haven’t posted anything yet.</div>`}<h2>What students see</h2><div class="row">${["School","Community","Explore"].map(t=>`<button class="btn" data-tab="${t}">${t}</button>`).join("")}</div><p class="meta" style="margin-top:18px">Listings are saved on this device for now. They show as Pending review until approved.</p>`+missionBlock()}
  // dates: the three best matches that have key dates, for "Coming up".
- const dates=pool().filter(r=>r.o.key_dates).sort((x,y)=>y.score-x.score).slice(0,3),
+ const dates=upcoming(3),
   // saved: the opportunities the person has saved.
-  saved=Object.keys(S.saved).filter(k=>S.saved[k]).map(id=>results().find(r=>r.o.id===id)).filter(Boolean),
+  saved=Object.keys(S.saved).filter(k=>S.saved[k]).map(id=>results().find(r=>r.o.id===id)).filter(r=>r&&live(r.o)),
   // guest: the card that offers a free account (guests only).
   guest=u?"":`<section class="qb"><div><b>You’re using ${BRAND} as a guest</b><span>Create a free account to keep your matches and saved items on every device.</span></div><button class="btn pri" data-act="signup">Create account</button></section>`,
   // zip: the card that asks for a ZIP code, for accounts that took the quiz before the ZIP question existed.
@@ -1374,15 +1530,15 @@ function homeView(){
  // the bottom.
  return head+`<p class="mut">${w?`Here’s what we found for ${w}.`:"Here’s a summary of your matches and your activity."}</p>${admin}${loading}${guest}${zip}${quizBanner()}<div class="hts">${tile(cnt(S.saved),"Saved","saved")}${tile(cnt(S.mine),"I’m doing","doing")}${u?tile(inbox,"Messages","inbox")+tile(friends,"Friends","friends"):""}</div><h2>Your top matches</h2>${hsec("School",notVillage()?"Clubs to look for":"At your school","")}${hsec("Community",notHouston()?"Groups with branches near you":"Near you","")}${hsec("Explore","Online and national","")}<div class="hcols"><section><h2>Coming up</h2>${dates.map(r=>`<div class="hr"><div class="hn"><button class="lk hl" data-act="viewopp" data-id="${r.o.id}">${esc(r.o.name)}</button><div class="meta">${esc(cut(r.o.key_dates,90))}</div></div></div>`).join("")||`<div class="empty">No dates yet.</div>`}</section><section><h2>Saved</h2>${saved.length?saved.slice(0,3).map(hrow).join(""):`<div class="empty">Nothing saved yet. Tap the bookmark on anything you like.</div>`}${saved.length>3?`<button class="lk" data-act="goseg" data-v="saved">See all saved →</button>`:""}</section></div>`+missionBlock()}
 /* ---------- first-login tour: a small card that points at one part of Home at a time ---------- */
-// which step the tour is on (0 is the first). null means no tour is showing. It is kept in memory only, so reloading the page in the middle starts it again until it is finished or skipped.
-let TOUR=null;
+// which step the tour is on (0 is the first). null means no tour is showing. It is kept in memory only, so reloading the page in the middle starts it again until it is finished or skipped. TLIST: the steps for this person, worked out once when the tour starts, so the numbering stays the same while the tour moves from tab to tab.
+let TOUR=null,TLIST=null;
 // true when this person has already seen (or skipped) the tour. An account remembers it on this device and online; a guest remembers it in S.toured.
 const toured=()=>{const u=me();return u?!!u.toured:!!S.toured};
 // true when the tour should start now: the person is on Home, inside the app, their account data has loaded and they have not seen the tour yet
 const tourDue=()=>S.stage==="app"&&S.tab==="Home"&&!sbNeedPull&&!toured();
 // the first thing on the page that matches a selector and is really on screen (things that are hidden, like the bottom bar on a computer, are skipped)
 const showing=q=>[...document.querySelectorAll(q)].find(x=>x.getClientRects().length)||null;
-// the steps for this person. Each has a title (t), some words (x) and a function (el) that finds what to point at. No function means the card just sits at the bottom.
+// the steps for this person. Each has a title (t), some words (x), a function (el) that finds what to point at (no function means the card just sits at the bottom) and the tab it is on (tab: the tour opens that tab for the step; a step that names none stays on the tab of the step before it). g:1 marks something in the header or the bottom bar, which is on screen on every tab.
 function tourSteps(){
  // u: the account. w: who the quiz is about. org: true for an organizer. first: the first name. hi: ", Name" for the
  // title. my: whose matches. st: the list of steps being built.
@@ -1392,7 +1548,7 @@ function tourSteps(){
  // 2. guests only: the card that offers a free account
  if(!u)st.push({t:"Make a free account",x:`You’re using ${BRAND} as a guest. An account keeps your matches and saved items on every device.`,el:()=>{const b=showing('#main [data-act="signup"]');return b&&b.closest(".qb")}});
  // 3. the tabs: along the top on a computer, along the bottom on a phone
- st.push({t:"The tabs",x:org?`School, Community and Explore show what students see. My Activities is where you post, and where your messages and friends are. Tap the ${BRAND} logo any time to come back to Home.`:`<ul class="tour-l"><li><b>Home</b><span>This page</span></li><li><b>School</b><span>Clubs at ${my} school</span></li><li><b>Community</b><span>Programs around Houston</span></li><li><b>Explore</b><span>Online and national programs</span></li><li><b>My Activities</b><span>What you saved and are doing</span></li></ul>Tap the ${BRAND} logo any time to come back to Home.`,el:()=>showing("#nav")||showing("#bn")});
+ st.push({t:"The tabs",x:org?`School, Community and Explore show what students see. My Activities is where you post, and where your messages and friends are. We’ll visit each one next. Tap the ${BRAND} logo any time to come back to Home.`:`Home, School, Community, Explore and My Activities. We’ll visit each one next. Tap the ${BRAND} logo any time to come back to Home.`,el:()=>showing("#nav")||showing("#bn"),g:1});
  // 4. the count boxes
  st.push({t:org?"Your numbers":"Your counts",x:org?`These boxes count your listings, the ones waiting for review, and your messages and friends. Tap one to open it.`:`These boxes count what you’ve saved and what you’re doing. Tap one to open that list.`,el:()=>showing("#main .hts")});
  // 5. organizers: the Post button. Everyone else: the matches and the bookmark
@@ -1400,12 +1556,20 @@ function tourSteps(){
  else{
   st.push({t:"Your top matches",x:S.done?`Each row has a match level from 1 to 10 for ${w||"you"}. A higher number is a better fit. Tap a name to read more.`:`These are the best of what’s in ${BRAND}. Take the quiz and we’ll sort them for ${w||"you"}.`,el:()=>showing("#main .hs .hr")});
   st.push({t:"Save what you like",x:`Tap the bookmark on any row to save it. Saved items show up on Home and in My Activities.`,el:()=>showing("#main .hs .bm")})}
- // 6. search, then the Admin button (admins only), then Settings
- st.push({t:"Search",x:`Looking for something specific? Type a club or an interest here.`,el:()=>showing("#q")});
- if(sbAdmin())st.push({t:"Admin",x:`Only you can see this. It shows sign-ups, the waitlist and everyone who has an account.`,el:()=>showing("#hadm")});
- st.push({t:"Settings",x:`Change how ${BRAND} looks${org?"":", retake the quiz"}${u?" or log out":" or create an account"}. You can replay this tour from here any time.`,el:()=>showing(".gb")});
- // keep only the steps whose target is on screen right now (a step with no target, like the welcome, always stays)
- return st.filter(z=>!z.el||z.el())}
+ // 6. a visit to each of the other tabs (added 2026-11-30 after a friend said the tour should go through every section): the tour opens the tab and points at the first card, or at the box above the cards for someone at another school. ml: a line about the quiz, only for someone who has not taken it (their cards have no match level yet; for everyone else the card the tour points at already shows one, and a short card fits above the bottom bar on a small phone). far: outside Houston.
+ const ml=org||S.done?"":" Take the quiz and each card shows a match level from 1 to 10.",far=notHouston();
+ st.push({t:"School",tab:"School",x:org?`This is what students see: the clubs and teams at their school. Tap Explore on a card to read more.`:notVillage()?`A search for ${my} school’s own clubs, then national clubs and teams that many schools have a chapter of.${ml}`:`Clubs and teams at ${my} school, best matches first.${ml} Tap Explore on a card to read more.`,el:()=>showing(notVillage()&&!org?"#main .qb:not([aria-label])":"#main .it2")||showing("#main .it2")});
+ st.push({t:"Community",tab:"Community",x:org?`This is what students see: volunteering and programs around Houston.`:far?`Volunteering near ZIP ${esc(S.ans.zip)}: a search for what’s close to you, then groups with branches across the country.${ml}`:`Volunteering and programs around Houston, best matches first.${ml}`,el:()=>showing(far&&!org?"#main .qb:not([aria-label])":"#main .it2")||showing("#main .it2")});
+ st.push({t:"Explore",tab:"Explore",x:org?`This is what students see: online and national programs.`:`Online and national programs you can join from anywhere, ranked for ${w||"you"} too.`,el:()=>showing("#main .it2")});
+ st.push({t:"My Activities",tab:"My Activities",x:org?`The things you saved or are doing. Your listings, messages and friends open from the boxes on Home.`:`What you saved and what you’re doing, with dates coming up. Tap a heading to switch.`,el:()=>showing("#main .segs")});
+ // 7. search, then the Admin button (admins only), then Settings (all in the header, so they stay on whatever tab the tour is on)
+ st.push({t:"Search",x:`Looking for something specific? Type a club or an interest here.`,el:()=>showing("#q"),g:1});
+ if(sbAdmin())st.push({t:"Admin",x:`Only you can see this. It shows sign-ups, feedback, the waitlist and everyone who has an account.`,el:()=>showing("#hadm"),g:1});
+ st.push({t:"Settings",x:`Change how ${BRAND} looks${org?"":", retake the quiz"}${SBON?", send feedback":""}${u?" or log out":" or create an account"}. You can replay this tour from here any time.`,el:()=>showing(".gb"),g:1});
+ // Every step gets a tab: the ones that name none stay on the tab of the step before.
+ let cur="Home";st.forEach(z=>{z.tab=z.tab||cur;cur=z.tab});
+ // keep a step when it has no target (like the welcome), when its tab is not open yet (its target cannot be on screen), or when its target is on screen right now (g steps count on every tab)
+ return st.filter(z=>!z.el||(!z.g&&z.tab!==S.tab)||z.el())}
 // the words and buttons inside the card for step i (the first step says Start, the last says Done)
 function tourCard(st,i){
  // z: this step. last: true on the final step.
@@ -1446,20 +1610,21 @@ function tourDraw(){
  document.querySelectorAll(".tour-hl").forEach(x=>x.classList.remove("tour-hl"));
  // c: the tour card, if it is already on the page.
  let c=$("tour");
- // If the tour is due and has not started, start it at the first step.
- if(TOUR===null&&tourDue())TOUR=0;
- // the tour belongs to Home: going to another page counts as finishing it
- if(TOUR!==null&&!(S.stage==="app"&&S.tab==="Home")){tourEnd();return}
+ // If the tour is due and has not started, start it at the first step (the steps are worked out again below).
+ if(TOUR===null&&tourDue()){TOUR=0;TLIST=null}
  // No tour is running: make sure no card is left on the page, and stop.
  if(TOUR===null){if(c)c.remove();return}
- // st: the steps for this person right now.
- const st=tourSteps();
+ // st: the steps for this person, worked out once when the tour starts.
+ const st=TLIST||(TLIST=tourSteps());
  // nothing to point at (should not happen): give up quietly
- if(st.length<2){TOUR=null;if(c)c.remove();return}
- // Keeps the step number inside the list (the list can get shorter, for example on a small screen).
+ if(st.length<2){TOUR=null;TLIST=null;if(c)c.remove();return}
+ // Keeps the step number inside the list.
  TOUR=Math.min(TOUR,st.length-1);
- // z: the current step. el: the thing on the page that it points at (or nothing).
- const z=st[TOUR],el=z.el?z.el():null;
+ // z: the current step. Each step is on one tab (the tour opens it): if the person is on another tab now, or has left the app, they went somewhere on their own, and that counts as finishing the tour.
+ const z=st[TOUR];
+ if(!(S.stage==="app"&&S.tab===z.tab)){tourEnd();return}
+ // el: the thing on the page that the step points at (or nothing).
+ const el=z.el?z.el():null;
  // First time: makes the card (a dialog described by its title and its words) and adds it to the page.
  if(!c){c=document.createElement("div");c.id="tour";c.className="tour";c.setAttribute("role","dialog");c.setAttribute("aria-labelledby","tour-t");c.setAttribute("aria-describedby","tour-x");document.body.appendChild(c)}
  // rewrite the card only when the step changed, so a redraw does not take the focus away from its buttons
@@ -1476,7 +1641,7 @@ function tourDraw(){
 // stops the tour, takes the card and the ring off the page, and remembers that this person has seen it
 function tourEnd(){
  // Stops the tour.
- TOUR=null;
+ TOUR=null;TLIST=null;
  // Takes the card off the page.
  const c=$("tour");if(c)c.remove();
  // Takes the red ring off.
@@ -1493,7 +1658,7 @@ function tourSync(){sbReq("/auth/v1/user",{method:"PUT",body:{data:{toured:true}
 // settingsView(): the Settings page: Appearance (the theme buttons and the animation choice), More (shortcuts,
 // Welcome screens, the tour and the waitlist), Quiz and data, and Account.
 function settingsView(){const u=me();return`<h1>Settings</h1>${INFO?`<div class="inf" role="status">${esc(INFO)}</div>`:""}<section class="pnl"><h2>Appearance</h2><div class="opts">${THEMES.map(([v,l,c])=>`<button class="optc${S.theme===v?" on":""}" data-act="theme" data-v="${v}"><i class="sw" style="background:${c}"></i>${l}</button>`).join("")}</div></section>
-<section class="pnl"><h2>More</h2><div class="row"><button class="btn" data-act="goseg" data-v="friends">Friends</button><button class="btn" data-act="goseg" data-v="inbox">Messages</button><button class="btn" data-act="welcome">Welcome screens</button><button class="btn" data-act="tour">Show the tour</button>${SBON?`<button class="btn" data-act="waitlist">School waitlist</button>`:""}${u&&u.provider?`<button class="btn" data-act="goseg" data-v="post">Post an opportunity</button>`:""}</div></section>
+<section class="pnl"><h2>More</h2><div class="row"><button class="btn" data-act="goseg" data-v="friends">Friends</button><button class="btn" data-act="goseg" data-v="inbox">Messages</button><button class="btn" data-act="welcome">Welcome screens</button><button class="btn" data-act="tour">Show the tour</button>${SBON?`<button class="btn" data-act="feedback">Send feedback</button><button class="btn" data-act="waitlist">School waitlist</button>`:""}${u&&u.provider?`<button class="btn" data-act="goseg" data-v="post">Post an opportunity</button>`:""}</div></section>
 <section class="pnl"><h2>Quiz &amp; data</h2><div class="row"><button class="btn" data-act="quiz">${S.done?"Retake the quiz":"Take the quiz"}</button><button class="btn" data-act="clear">${sbIn()?"Clear data on this device":"Clear my saved data"}</button></div><p class="mut" style="margin-bottom:0">${sbIn()?"Your quiz answers and saved items are saved to your account"+(sbFails?", but some changes haven’t reached it yet. They’ll sync when you’re back online":"")+". Friends and messages are saved on this device only for now.":SBON?"Everything is saved on this device only. Create an account to keep your quiz answers and saved items on every device.":"Everything is saved on this device only."}</p></section>
 <section class="pnl"><h2>Account</h2>${u?`<p><b>${esc(u.name)}</b><br><span class="mut">${esc(u.email)} · ${esc(u.role)}${u.provider?" · Provider"+(u.org?" ("+esc(u.org)+")":""):""}</span></p>${S.err?`<div class="err" role="alert">${esc(S.err)}</div>`:""}<div class="row">${sbIn()?`<button class="btn" data-act="chpw">Change password</button>`:""}<button class="btn" data-act="logout">Log out</button><button class="btn" data-act="del">Delete my account</button></div>`:`<p class="mut">You’re using ${BRAND} as a guest.</p><div class="row"><button class="btn pri" data-act="login">Log in</button><button class="btn" data-act="signup">Create account</button></div>`}</section>`}
 // render(): redraws the whole page from S. First come the fixes: a change-password screen with nobody logged in
@@ -1501,7 +1666,10 @@ function settingsView(){const u=me();return`<h1>Settings</h1>${INFO?`<div class=
 // at the quiz step (or the account step), and an account waiting at the quiz step that no longer owes it goes into
 // the app. Then it notes whether the app is showing, adds the full-screen look when it is not, sets the app name,
 // hides the Sign up button when someone is logged in, shows the Admin button to admins only and sets the page title.
-function render(){if(S.stage==="chpw"&&!sbIn())S.stage="app";if(S.tab==="Admin"&&!sbAdmin())S.tab="Home";if(S.stage==="app"&&needQuiz())S.stage=me()?"prompt":"auth";else if(S.stage==="prompt"&&me()&&canEnter())S.stage="app";const app=S.stage==="app",u=me(),R=document.documentElement;if(app)S.seen=true;document.body.classList.toggle("full",!app);$("bnm").textContent=BRAND;$("hacct").hidden=!!u;const ah=$("hadm");ah.hidden=!(u&&sbAdmin());ah.classList.toggle("on",app&&S.tab==="Admin");document.title=TITLE;
+// VK: a short description of the screen that render() drew last time (stage, tab, quiz page, welcome page, Activity section). fadeIn(el): plays the short fade on a page element (starting it again if it is still playing, and cancelling the earlier "take the class off" timer, so a quick second change is never cut short) and takes the class off when it is over, so nothing is left behind.
+let VK="";
+const fadeIn=el=>{if(!el)return;clearTimeout(el._pgt);el.classList.remove("pgin");void el.offsetWidth;el.classList.add("pgin");el._pgt=setTimeout(()=>el.classList.remove("pgin"),400)};
+function render(){if(S.stage==="chpw"&&!sbIn())S.stage="app";if(S.tab==="Admin"&&!sbAdmin())S.tab="Home";if(S.stage==="app"&&needQuiz())S.stage=me()?"prompt":"auth";else if(S.stage==="prompt"&&me()&&canEnter())S.stage="app";const app=S.stage==="app",u=me(),R=document.documentElement;if(app)S.seen=true;document.body.classList.toggle("full",!app);$("bnm").textContent=BRAND;$("hacct").hidden=!!u;const ub=$("uvb");ub.hidden=!UV;document.body.classList.toggle("uv",!!UV);if(UV){ub.innerHTML=`<span class="uvt"><b>User view</b><small> · test student</small>${UV.note?` · ${esc(UV.note)}`:""}</span><button class="btn" data-act="uvoff">Back to admin</button>`;UV.note=""}const ah=$("hadm");ah.hidden=!(u&&sbAdmin());ah.classList.toggle("on",app&&S.tab==="Admin");document.title=TITLE;
  // Sets the colour theme (or the device default) and the animation setting on the page.
  if(S.theme==="auto")R.removeAttribute("data-theme");else R.dataset.theme=S.theme;R.dataset.anim=S.anim;
  // tb(short): builds the tab buttons (with the short names on a phone). They go into the top bar and the bottom bar.
@@ -1510,7 +1678,9 @@ function render(){if(S.stage==="chpw"&&!sbIn())S.stage="app";if(S.tab==="Admin"&
  $("full").innerHTML=app?"":stageView();const t=S.tab;
  // Draws the page for the chosen tab inside the app: Search, Settings, My Activities, Admin, a list tab (School,
  // Community or Explore), or Home.
- $("main").innerHTML=!app?"":t==="Search"?searchView():t==="Settings"?settingsView():t==="My Activities"?myView():t==="Admin"?adminView():["School","Community","Explore"].includes(t)?listView(t):homeView();
+ $("main").innerHTML=!app?"":(t==="Search"?searchView():t==="Settings"?settingsView():t==="My Activities"?myView():t==="Admin"?adminView():["School","Community","Explore"].includes(t)?listView(t):homeView())+fbLink();
+ // When the screen is a different one than last time (another tab, quiz page, welcome page or Activity section), the new page fades in. Drawing the same screen again (saving a club, typing, the tour) does not fade, so nothing flickers. The very first drawing does not fade either.
+ const vk=[S.stage,app?t:"",S.stage==="quiz"?S.step:"",S.stage==="intro"?S.slide:"",app&&t==="My Activities"?S.seg:""].join("|");if(VK&&vk!==VK)fadeIn(app?$("main"):$("full"));VK=vk;
  // On the Admin tab, loads the numbers if they are not loaded yet. Then it fills in the school list if the quiz page
  // shows the search box, runs the tour, saves the state and updates the browser's Back history.
  if(app&&t==="Admin"&&!ADM&&!ADMBUSY&&!ADMERR)admLoad();schoolShow();tourDraw();save();hSync()}
@@ -1521,6 +1691,8 @@ async function act(a,d){
  // F(x): changes the state with x, redraws and scrolls to the top. The notice (INFO) is cleared at the start of every
  // action.
  const F=x=>{Object.assign(S,x);render();scrollTo(0,0)};INFO="";
+ // In user view the actions that would touch a real account or send something (UVNO) only put a note in the strip at the top. The note goes away at the next click.
+ if(UV){UV.note="";if(UVNO.has(a)){UV.note="Not available here";render();return}}
  // quiz: starts the quiz at page 1.
  if(a==="quiz")F({stage:"quiz",step:0,err:""});
  // start: the main welcome button. If the person may enter it goes Home, otherwise to the quiz step (logged in) or
@@ -1551,12 +1723,14 @@ async function act(a,d){
  else if(a==="schoolmanual"){const t=SCH.q.trim();schoolClear();S.ans.school=t;SCH.man=true;SCH.q="";S.err="";render();const i=$("sc_man");if(i)i.focus()}
  // schoolall: "Search every state": loads all ten school files and searches them.
  else if(a==="schoolall"){SCH.all=true;schoolWarm(true);schoolShow()}
- // the first-login tour: Next and Back, Skip and Done, and starting it again from Settings
- else if(a==="tournext"||a==="tourback"){if(TOUR!==null){TOUR=Math.max(0,TOUR+(a==="tournext"?1:-1));tourDraw()}}
- else if(a==="tourskip"||a==="tourdone")tourEnd();
- else if(a==="tour"){TOUR=0;F({stage:"app",tab:"Home"})}
- // playvid: starts the explainer video.
- else if(a==="playvid")playVideo();
+ // the first-login tour: Next and Back, Skip and Done, and starting it again from Settings. Next and Back open the tab of the step they go to (like go(), but without scrolling to the top afterwards, because the tour has already scrolled to what it points at).
+ else if(a==="tournext"||a==="tourback"){if(TOUR!==null&&TLIST){TOUR=Math.max(0,Math.min(TLIST.length-1,TOUR+(a==="tournext"?1:-1)));const tb=TLIST[TOUR].tab;if(tb!==S.tab){S.cat="All";S.lim=8;S.err="";S.compose=null;S.tab=tb;render()}else tourDraw()}}
+ // tourskip ends the tour where the person is. tourdone (the last step) ends it and goes back to Home, where the tour began.
+ else if(a==="tourskip")tourEnd();
+ else if(a==="tourdone"){tourEnd();if(S.tab!=="Home")go("Home",{compose:null})}
+ else if(a==="tour"){TOUR=0;TLIST=null;F({stage:"app",tab:"Home"})}
+ // playvid: starts the explainer video. uvon and uvoff: the Admin page's View as a student button and the Back to admin button in the strip at the top.
+ else if(a==="playvid")playVideo();else if(a==="uvon")uvOn();else if(a==="uvoff")uvOff();
  // explore: opens or closes a card. mine: marks or unmarks "I'm doing" and sends it online. save: marks or unmarks
  // saved and sends it online.
  else if(a==="explore"){S.open[d.id]=!S.open[d.id];render()}else if(a==="mine"){S.mine[d.id]=!S.mine[d.id];render();sbQueue()}else if(a==="save"){S.saved[d.id]=!S.saved[d.id];render();sbQueue()}
@@ -1758,6 +1932,24 @@ async function act(a,d){
   if(S.stage!=="waitlist")return;if(!r.ok){authMsg(wlErr(r));return}
   // Shows the thank-you panel and forgets what was typed.
   WLOK=e;WLF={};F({err:""})}
+ // feedback: opens the Send feedback form (online mode only). FBPAGE is the page it was opened from (sent along with the message, so the owner knows where the person was) and FBBACK is where Back and Done return to.
+ else if(a==="feedback"){if(!SBON)return;FBOK=false;FBPAGE=S.stage==="intro"?"Welcome "+(S.slide+1):S.tab;FBBACK={stage:S.stage,slide:S.slide,tab:S.tab};F({stage:"feedback",err:""})}
+ // fbback: Back or Done on the feedback form. Goes back in history, or to the welcome screen or tab it was opened from.
+ else if(a==="fbback")goBack(()=>{const b=FBBACK||{stage:"app",tab:"Home"},o={stage:b.stage==="intro"?"intro":"app",err:""};if(o.stage==="intro")o.slide=b.slide;else o.tab=b.tab;F(o)});
+ // dofb: the Send feedback button. Reads the message and the optional email.
+ else if(a==="dofb"){const msg=val("f_msg").trim(),mail=val("f_mail").trim();
+  // The message needs a few words.
+  if(msg.length<3){authMsg("Write a few words first.");return}
+  // The email is optional, but if it is there it must look like an email.
+  if(mail&&(mail.length>254||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail))){authMsg("That email doesn’t look right. Fix it or leave it empty.");return}
+  // The hidden trap box was filled in, so this is a robot: pretends it worked and sends nothing.
+  if(val("f_hp")){FBOK=true;FBF={};F({err:""});return}
+  // Stops a double click, then calls the database function that adds a row. Only the publishable key is sent, never a login.
+  if(authBusy(true))return;const r=await sbRaw("/rest/v1/rpc/submit_feedback",{method:"POST",body:{p_message:msg,p_email:mail||null,p_page:FBPAGE||null}});authBusy(false);
+  // If the person left the screen, stop. If it failed, shows why (what was typed stays).
+  if(S.stage!=="feedback")return;if(!r.ok){authMsg(fbErr(r));return}
+  // Shows the thank-you panel and forgets what was typed.
+  FBOK=true;FBF={};F({err:""})}
  // admload: the Admin page's Refresh button. Loads the numbers again.
  else if(a==="admload"){if(!sbAdmin())return;ADMERR="";admLoad();render()}
  // admcopy: copies the waitlist rows that match the search box (all of them when nothing is typed), either just the
@@ -1846,7 +2038,7 @@ function hSync(){if(S.stage==="loading")return;const v=hv(),k=hk(v);
 // fixStage(): after a state is restored, fixes screens that no longer make sense (loading, change password with
 // nobody logged in, waitlist without online accounts, log in or sign up when already logged in, the email code screen
 // with nothing to confirm, forgot password without online accounts or when already logged in).
-const fixStage=()=>{if(S.stage==="loading"||(S.stage==="chpw"&&!sbIn()))S.stage="app";else if(S.stage==="waitlist"&&!SBON)S.stage=S.seen?"app":"intro";else if((S.stage==="login"||S.stage==="signup")&&me())S.stage="app";else if(S.stage==="verify"&&(!S.vmail||!SBON||me()))S.stage=me()?"app":"auth";else if(S.stage==="forgot"&&(!SBON||me()))S.stage=me()?"app":"auth"};
+const fixStage=()=>{if(S.stage==="loading"||(S.stage==="chpw"&&!sbIn()))S.stage="app";else if((S.stage==="waitlist"||S.stage==="feedback")&&!SBON)S.stage=S.seen?"app":"intro";else if((S.stage==="login"||S.stage==="signup")&&me())S.stage="app";else if(S.stage==="verify"&&(!S.vmail||!SBON||me()))S.stage=me()?"app":"auth";else if(S.stage==="forgot"&&(!SBON||me()))S.stage=me()?"app":"auth"};
 // hInit(): on page load, if the browser kept a history state (a reload, or coming back), restores it and the scroll
 // position.
 function hInit(){try{history.scrollRestoration="manual"}catch(e){}const s=history.state;if(s&&s.bl&&s.v){Object.assign(S,s.v);fixStage();hDepth=s.i||0;hLast=hv();hKey=hk(hLast);hY=s.y||0}}
@@ -1886,13 +2078,13 @@ function init(){
   if(t.type==="checkbox")S.ans[id]=[...document.querySelectorAll(`input[data-id="${id}"]:checked`)].map(x=>x.value);else S.ans[id]=t.value;save();
   if(id==="grade"&&was!==isCollege()){if(!schoolKindOK())schoolClear();save();render()}});
  // While typing: quiz text answers are stored as they are typed (a new ZIP code also loads and re-sorts the school list).
- // The school search box updates its own little list. The waitlist boxes remember their text so a redraw keeps it.
- // The two Admin search boxes remember what was typed and redraw only their own list.
- document.addEventListener("input",e=>{const t=e.target;if(t.dataset.id&&(t.tagName==="TEXTAREA"||t.type==="text")){S.ans[t.dataset.id]=t.value;save();if(t.dataset.id==="zip"){schoolWarm();schoolShow()}}else if(t.id==="sc_in")schoolType(t.value);else if(/^w_(org|email|note)$/.test(t.id||""))WLF[t.id.slice(2)]=t.value;else if(/^adm_q_[aw]$/.test(t.id||"")){ADMQ[t.id.slice(6)]=t.value;admDraw(t.id.slice(6))}});
+ // The school search box updates its own little list. The waitlist and feedback boxes remember their text so a redraw keeps it.
+ // The three Admin search boxes remember what was typed and redraw only their own list.
+ document.addEventListener("input",e=>{const t=e.target;if(t.dataset.id&&(t.tagName==="TEXTAREA"||t.type==="text")){S.ans[t.dataset.id]=t.value;save();if(t.dataset.id==="zip"){schoolWarm();schoolShow()}}else if(t.id==="sc_in")schoolType(t.value);else if(/^w_(org|email|note)$/.test(t.id||""))WLF[t.id.slice(2)]=t.value;else if(/^f_(msg|mail)$/.test(t.id||""))FBF[t.id.slice(2)]=t.value;else if(/^adm_q_[awf]$/.test(t.id||"")){ADMQ[t.id.slice(6)]=t.value;admDraw(t.id.slice(6))}});
  // Escape ends the tour; the arrow keys, Enter and Escape work in the school search box; Enter in an Admin search box
  // closes the phone keyboard so the list is in view; turning the phone or resizing
  // the window moves the tour card so it never covers what it points at
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TOUR!==null)tourEnd();if(e.target.id==="sc_in")schoolKey(e);if(e.key==="Enter"&&/^adm_q_[aw]$/.test(e.target.id||""))e.target.blur()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TOUR!==null)tourEnd();if(e.target.id==="sc_in")schoolKey(e);if(e.key==="Enter"&&/^adm_q_[awf]$/.test(e.target.id||""))e.target.blur()});
  addEventListener("resize",()=>{if(TOUR!==null)tourDraw()});
  // The search box in the top bar: typing opens the Search tab (clearing it returns to Home) and redraws. It is filled
  // with any saved search.

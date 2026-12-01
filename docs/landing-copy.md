@@ -23,7 +23,7 @@ Footer (on every page): Find your thing. Made by a student in Houston, Texas.
 ## ABOUT
 Label: ABOUT US
 Headline: Built by a student, for students.
-Story: Bulletin started with a student at The Village School in Houston who noticed that great clubs were hard to find. It began as a Google Form quiz, got feedback from classmates, and grew into a website.
+Story (the owner's own experience, added 2026-11-30): Hi, I’m Rohan, a student at The Village School in Houston. There was so much I wanted to try, but the information was scattered across school, online and more, so I couldn’t find the opportunities that were right for me. / So I built Bulletin: one place that ranks them for you. It began as a Google Form quiz, got feedback from classmates, and grew into a website.
 How it got built (label HOW IT GOT BUILT, headline "From a Google Form to a website."):
 1. A Google Form quiz: It started as a quiz about what students like.
 2. Feedback from 8 classmates: Most of them liked the phone design and the quiz.
