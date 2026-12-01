@@ -87,6 +87,8 @@ try:
         check(f'{L} 2 label ABOUT US, no numbered caption','ABOUT US' in t and '/ 03' not in t)
         check(f'{L} 2 exactly one h1: Built by a student, for students.',pg.locator('h1').count()==1 and 'Built by a student, for students.' in pg.locator('h1').inner_text())
         check(f'{L} 2 startup story mentions the school and the Google Form start','The Village School in Houston' in t and 'Google Form' in t and 'grew into a website' in t)
+        # the About story is the owner's own experience (added 2026-11-30): first person, by name, and why it was hard to find opportunities
+        check(f'{L} 2 story is Rohan\'s own: first person, scattered across school and online','I’m Rohan' in t and 'scattered across school, online and more' in t and 'couldn’t find the opportunities' in t)
         check(f'{L} 2 mission and who it is for','OUR MISSION' in t and 'WHO IT IS FOR' in t and 'nobody misses out' in t)
         # the mission statement is the owner's sentence from docs/brand.md, in very large bold type on a white band, with a red full stop
         m=pg.evaluate("(()=>{const p=document.querySelector('.mis p'),b=document.querySelector('.blk .w-lead');if(!p||!b)return null;const c=getComputedStyle(p),r=p.getBoundingClientRect(),q=b.parentElement.getBoundingClientRect(),z=document.querySelector('.mis').getBoundingClientRect();return {text:p.textContent,red:p.querySelectorAll('.rd').length,size:parseFloat(c.fontSize),weight:parseInt(c.fontWeight),other:parseFloat(getComputedStyle(b).fontSize),left:Math.abs(z.left-q.left),right:r.right,vw:innerWidth,white:!!document.querySelector('.w-white .mis')}})()")

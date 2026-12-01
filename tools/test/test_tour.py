@@ -12,6 +12,7 @@ What this covers:
   T6  keyboard and window changes: focus on the buttons, Enter, Back, a resized window
   T7  when the tour must NOT show: before the quiz, before the account data has loaded, on other tabs; and the Settings button that plays it again
   T8  an account that has no tour record online, or only on this device
+  T9  the visits to School, Community, Explore and My Activities: for a student at another school outside Houston, after a reload in the middle, and that nothing is saved or sent on the way
 
 It runs the real page in headless Chromium against the pretend Supabase in fake_sb.py (with fake.tour=True so the pretend
 accounts really start without the tour record). Run it from the repo folder:
@@ -64,6 +65,17 @@ GEO = """(()=>{
   title:(c.querySelector('h2')||{}).textContent||'', n:(c.querySelector('.tour-n')||{}).textContent||'', text:c.innerText,
   btns:[...c.querySelectorAll('button')].map(b=>b.textContent.trim()), role:c.getAttribute('role'), focus:document.activeElement?document.activeElement.textContent.trim():'',
   tsel:t?(t.id?'#'+t.id:'.'+[...t.classList].filter(x=>x!=='tour-hl').join('.')):null}})()"""
+
+# is the red ring cut off by a box around its target (an ancestor with overflow hidden, like the rounded list around the club cards)?
+# Added 2026-11-30: the first version of the tab visits drew the ring outside the card and the list box hid three of its four sides.
+RING_CLIP = """(()=>{const t=document.querySelector('.tour-hl'); if(!t) return null;
+ const cs=getComputedStyle(t), o=(parseFloat(cs.outlineOffset)||0)+(parseFloat(cs.outlineWidth)||0), r=t.getBoundingClientRect();
+ const ring=[r.left-Math.max(o,0),r.top-Math.max(o,0),r.right+Math.max(o,0),r.bottom+Math.max(o,0)];
+ for(let a=t.parentElement;a&&a!==document.body&&a!==document.documentElement;a=a.parentElement){
+  const s=getComputedStyle(a), cut=v=>v==='hidden'||v==='clip'||v==='auto'||v==='scroll';
+  if(cut(s.overflowX)||cut(s.overflowY)){const b=a.getBoundingClientRect();
+   if(ring[0]<b.left-0.5||ring[2]>b.right+0.5||ring[1]<b.top-0.5||ring[3]>b.bottom+0.5) return {by:(a.id?'#'+a.id:'.'+[...a.classList].join('.'))||a.tagName, ring, box:[b.left,b.top,b.right,b.bottom]}}}
+ return false})()"""
 
 def overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
@@ -157,6 +169,7 @@ def check_step(label, pg, want_ring=True):
         if g['t']:
             check(f'{label}: the ring is {RING} and 3px', g['oc'] == RING and g['ow'] == '3px', [g['oc'], g['ow']])
             check(f'{label}: the card does not cover what it points at', not overlap(c, g['t']), [c, g['t'], g['tsel']])
+            check(f'{label}: no box around the target cuts off the ring', pg.evaluate(RING_CLIP) is False, pg.evaluate(RING_CLIP))
             t = g['t']; fixed = g['tsel'] in ('#bn', '#nav', '#q', '.gb', '#hadm')
             check(f'{label}: what it points at is on screen' + ('' if fixed else ' and not hidden under the header'), t[0] >= -0.5 and t[2] <= g['vw'] + 0.5 and t[3] <= g['vh'] + 0.5 and t[1] >= -0.5 and (fixed or t[1] >= g['hd'] - 1), [t, g['hd'], g['vh'], g['tsel']])
     else:
@@ -176,29 +189,42 @@ def run(b):
             do_quiz(pg)
             check(f'T1 {label}: the tour starts by itself on the first visit to Home', has_card(pg) and pg.evaluate("[S.stage,S.tab,TOUR]") == ['app', 'Home', 0], pg.evaluate("[S.stage,S.tab,TOUR]"))
             g = geo(pg)
-            check(f'T1 {label}: the first card says Welcome to Bulletin and 1 of 8', g['title'] == 'Welcome to Bulletin.' and g['n'] == '1 of 8', [g['title'], g['n']])
+            check(f'T1 {label}: the first card says Welcome to Bulletin and 1 of 12', g['title'] == 'Welcome to Bulletin.' and g['n'] == '1 of 12', [g['title'], g['n']])
             check(f'T1 {label}: the first card has Start and Skip tour, no Back', g['btns'] == ['Skip tour', 'Start'], g['btns'])
             check(f'T1 {label}: the card is a dialog with a label', g['role'] == 'dialog' and pg.evaluate("document.getElementById('tour').getAttribute('aria-labelledby')") == 'tour-t')
             check(f'T1 {label}: the first card says what Home is', 'This is your Home' in g['text'] and 'about a minute' in g['text'], g['text'][:200])
             check_step(f'T1 {label} step 1', pg, want_ring=False)
-            want = ['Welcome to Bulletin.', 'Make a free account', 'The tabs', 'Your counts', 'Your top matches', 'Save what you like', 'Search', 'Settings']
+            # Added 2026-11-30: after the bookmark the tour visits School, Community, Explore and My Activities (it opens each
+            # tab by itself and points at its first card), then Search and Settings, which stay on the last tab it opened.
+            want = ['Welcome to Bulletin.', 'Make a free account', 'The tabs', 'Your counts', 'Your top matches', 'Save what you like', 'School', 'Community', 'Explore', 'My Activities', 'Search', 'Settings']
+            want_tab = ['Home'] * 6 + ['School', 'Community', 'Explore', 'My Activities', 'My Activities', 'My Activities']
             got = [g['title']]
+            got_tab = [pg.evaluate("S.tab")]
             ring_of = {}
-            for i in range(1, 8):
-                pg.click('#tour .btn.pri'); w(pg, 150)
+            for i in range(1, 12):
+                pg.click('#tour .btn.pri'); w(pg, 200)
                 g = check_step(f'T1 {label} step {i + 1}', pg)
-                got.append(g['title']); ring_of[g['title']] = g['tsel']
-                check(f'T1 {label} step {i + 1}: the counter says {i + 1} of 8', g['n'] == f'{i + 1} of 8', g['n'])
-            check(f'T1 {label}: the eight steps, in order', got == want, got)
-            check(f'T1 {label}: each step points at the right thing', ring_of == {'Make a free account': '.qb', 'The tabs': ring_tabs, 'Your counts': '.hts', 'Your top matches': '.hr', 'Save what you like': '.bm', 'Search': '#q', 'Settings': '.gb'}, ring_of)
+                got.append(g['title']); ring_of[g['title']] = g['tsel']; got_tab.append(pg.evaluate("S.tab"))
+                check(f'T1 {label} step {i + 1}: the counter says {i + 1} of 12', g['n'] == f'{i + 1} of 12', g['n'])
+            check(f'T1 {label}: the twelve steps, in order', got == want, got)
+            check(f'T1 {label}: the tour opens each tab by itself, in order', got_tab == want_tab, got_tab)
+            check(f'T1 {label}: each step points at the right thing', ring_of == {'Make a free account': '.qb', 'The tabs': ring_tabs, 'Your counts': '.hts', 'Your top matches': '.hr', 'Save what you like': '.bm', 'School': '.it2', 'Community': '.it2', 'Explore': '.it2', 'My Activities': '.segs', 'Search': '#q', 'Settings': '.gb'}, ring_of)
             g = geo(pg)
             check(f'T1 {label}: the last step has Back and Done and no Skip', g['btns'] == ['Back', 'Done'], g['btns'])
             # Back goes to the step before, Next comes forward again
             pg.click('[data-act="tourback"]'); w(pg, 150)
             check(f'T1 {label}: Back goes to the step before', geo(pg)['title'] == 'Search', geo(pg)['title'])
-            pg.click('[data-act="tournext"]'); w(pg, 150)
-            pg.click('[data-act="tourdone"]'); w(pg, 250)
+            # Back also walks back across the tabs: from Search to School, and from School to Home and the bookmark
+            for _ in range(4): pg.click('[data-act="tourback"]'); w(pg, 200)
+            check(f'T1 {label}: Back walks back through the tabs to School', geo(pg)['title'] == 'School' and pg.evaluate("S.tab") == 'School', [geo(pg)['title'], pg.evaluate("S.tab")])
+            pg.click('[data-act="tourback"]'); w(pg, 250)
+            g = geo(pg)
+            check(f'T1 {label}: Back from School returns to Home and the bookmark step, with its ring', g['title'] == 'Save what you like' and pg.evaluate("S.tab") == 'Home' and g['tsel'] == '.bm' and g['rings'] == 1 and g['n'] == '6 of 12', [g['title'], pg.evaluate("S.tab"), g['tsel'], g['n']])
+            for _ in range(6): pg.click('[data-act="tournext"]'); w(pg, 200)
+            check(f'T1 {label}: Next walks forward again to the last step', geo(pg)['title'] == 'Settings' and geo(pg)['btns'] == ['Back', 'Done'], [geo(pg)['title'], geo(pg)['btns']])
+            pg.click('[data-act="tourdone"]'); w(pg, 300)
             check(f'T1 {label}: Done takes the card and the ring away', not has_card(pg) and pg.locator('.tour-hl').count() == 0)
+            check(f'T1 {label}: Done goes back to Home, where the tour began', pg.evaluate("S.tab") == 'Home', pg.evaluate("S.tab"))
             check(f'T1 {label}: the guest is marked as having seen it', pg.evaluate("[S.toured,TOUR]") == [True, None], pg.evaluate("[S.toured,TOUR]"))
             check(f'T1 {label}: a guest finishing the tour sends nothing online', fake.calls('PUT') == [] and fake.meta_puts == [])
             pg.reload(); w(pg, 700)
@@ -207,7 +233,7 @@ def run(b):
             tab(pg, 'Settings')
             check(f'T1 {label}: Settings has a Show the tour button', pg.locator('#main [data-act="tour"]').count() == 1)
             pg.click('#main [data-act="tour"]'); w(pg, 300)
-            check(f'T1 {label}: Show the tour goes Home and starts at step 1', pg.evaluate("[S.tab,TOUR]") == ['Home', 0] and geo(pg)['n'] == '1 of 8', pg.evaluate("[S.tab,TOUR]"))
+            check(f'T1 {label}: Show the tour goes Home and starts at step 1', pg.evaluate("[S.tab,TOUR]") == ['Home', 0] and geo(pg)['n'] == '1 of 12', pg.evaluate("[S.tab,TOUR]"))
             pg.click('[data-act="tourskip"]'); w(pg, 200)
             check(f'T1 {label}: and it can be skipped again', not has_card(pg))
             check(f'T1 {label}: no page errors', errs == [], errs[:3])
@@ -220,7 +246,7 @@ def run(b):
         ctx, pg, errs = sign_up(b, P, fake, 'Pat Student', 'pat@example.com')
         check('T2 a new account sees the tour after its quiz', has_card(pg) and pg.evaluate("TOUR") == 0)
         g = geo(pg)
-        check('T2 the welcome says the person’s first name', g['title'] == 'Welcome to Bulletin, Pat.' and g['n'] == '1 of 7', [g['title'], g['n']])
+        check('T2 the welcome says the person’s first name', g['title'] == 'Welcome to Bulletin, Pat.' and g['n'] == '1 of 11', [g['title'], g['n']])
         check('T2 an account has no “make a free account” step', 'Make a free account' not in titles(pg), '')
         pg.click('[data-act="tourdone"]'); w(pg, 700)
         check('T2 finishing it is saved online as user data (toured: true)', fake.meta_puts == [('pat@example.com', {'toured': True})], fake.meta_puts)
@@ -254,11 +280,11 @@ def run(b):
 
     # ---------- T3: skip, Escape and leaving Home ----------
     def t3_ending():
-        for label, how in (('Skip on the first card', 'skip'), ('Escape in the middle', 'esc'), ('tapping a tab in the middle', 'tab'), ('the browser Back button', 'back'), ('typing in the search box', 'search')):
+        for label, how in (('Skip on the first card', 'skip'), ('Escape in the middle', 'esc'), ('tapping a tab in the middle', 'tab'), ('the browser Back button', 'back'), ('tapping another tab during the tab visits', 'visit'), ('Skip while it is on the Explore tab', 'skipvisit'), ('typing in the search box', 'search')):
             fake = Fake(); fake.tour = True
             ctx, pg, errs, uid = logged_in_page(b, P, fake, 'sam@example.com', state=dict(GUEST, tab='School') if how == 'back' else None)
             if how == 'back': tab(pg, 'Home'); w(pg, 300)
-            check(f'T3 {label}: the tour starts for an account with no tour record', has_card(pg) and geo(pg)['n'] == '1 of 7', geo(pg) and geo(pg)['n'])
+            check(f'T3 {label}: the tour starts for an account with no tour record', has_card(pg) and geo(pg)['n'] == '1 of 11', geo(pg) and geo(pg)['n'])
             if how == 'skip':
                 pg.click('[data-act="tourskip"]')
             elif how == 'esc':
@@ -269,12 +295,26 @@ def run(b):
             elif how == 'back':
                 pg.click('[data-act="tournext"]'); w(pg, 120)
                 pg.go_back()
+            elif how in ('visit', 'skipvisit'):
+                # the tour opens Community or Explore by itself; going somewhere else on your own, or skipping, ends it
+                goal = 'Community' if how == 'visit' else 'Explore'
+                for _ in range(12):
+                    if geo(pg)['title'] == goal: break
+                    pg.click('[data-act="tournext"]'); w(pg, 150)
+                check(f'T3 {label}: the tour opened the {goal} tab by itself', geo(pg)['title'] == goal and pg.evaluate("S.tab") == goal, [geo(pg)['title'], pg.evaluate("S.tab")])
+                if how == 'visit': pg.locator('#bn button[data-tab="Explore"]').click()
+                else: pg.click('[data-act="tourskip"]')
             else:
-                pg.evaluate("TOUR=5;tourDraw()"); w(pg, 150)
+                # walk to the Search step with Next (the tour opens School, Community, Explore and My Activities on the way)
+                for _ in range(12):
+                    if geo(pg)['title'] == 'Search': break
+                    pg.click('[data-act="tournext"]'); w(pg, 150)
                 check('T3 typing in the search box: the card was on the Search step', geo(pg)['title'] == 'Search', geo(pg)['title'])
                 pg.fill('#q', 'robot')
             w(pg, 700)
             check(f'T3 {label}: the tour is gone', not has_card(pg) and pg.locator('.tour-hl').count() == 0 and pg.evaluate("TOUR") is None)
+            if how in ('visit', 'skipvisit'):
+                check(f'T3 {label}: the person stays on the tab they are on (Skip does not send them anywhere)', pg.evaluate("S.tab") == 'Explore', pg.evaluate("S.tab"))
             check(f'T3 {label}: and counted as seen, on the device and online', json.loads(pg.evaluate("localStorage.getItem('bl.users')"))['sam@example.com'].get('toured') is True and fake.meta_puts == [('sam@example.com', {'toured': True})], fake.meta_puts)
             # coming back to Home does not start it again
             tab(pg, 'Home'); w(pg, 300)
@@ -290,12 +330,14 @@ def run(b):
         ctx, pg, errs = sign_up(b, D, fake, 'Olive Organizer', 'olive@example.com', role='Organizer', org='Houston Robotics Club')
         check('T4 an organizer’s tour starts on Home with no quiz', has_card(pg) and pg.evaluate("[S.tab,S.done]") == ['Home', False], pg.evaluate("[S.tab,S.done]"))
         g = geo(pg)
-        check('T4 the organizer welcome says they post for students and has 6 steps', g['title'] == 'Welcome to Bulletin, Olive.' and 'You post opportunities for students to find' in g['text'] and g['n'] == '1 of 6', [g['title'], g['n']])
+        check('T4 the organizer welcome says they post for students and has 10 steps', g['title'] == 'Welcome to Bulletin, Olive.' and 'You post opportunities for students to find' in g['text'] and g['n'] == '1 of 10', [g['title'], g['n']])
         got = titles(pg)
-        check('T4 the organizer steps', got == ['Welcome to Bulletin, Olive.', 'The tabs', 'Your numbers', 'Post an opportunity', 'Search', 'Settings'], got)
+        check('T4 the organizer steps', got == ['Welcome to Bulletin, Olive.', 'The tabs', 'Your numbers', 'Post an opportunity', 'School', 'Community', 'Explore', 'My Activities', 'Search', 'Settings'], got)
         g = geo(pg)
         check('T4 the last organizer step does not mention the quiz', 'quiz' not in g['text'].lower() and 'log out' in g['text'], g['text'])
-        pg.click('[data-act="tourback"]'); w(pg, 150); pg.click('[data-act="tourback"]'); w(pg, 150)
+        for _ in range(6):
+            if geo(pg)['title'] == 'Post an opportunity': break
+            pg.click('[data-act="tourback"]'); w(pg, 200)
         g = check_step('T4 organizer Post step', pg)
         check('T4 the Post step points at the Post an opportunity button', g['title'] == 'Post an opportunity' and g['tsel'].startswith('.btn'), [g['title'], g['tsel']])
         pg.click('[data-act="tourskip"]'); w(pg, 300)
@@ -305,10 +347,12 @@ def run(b):
         ctx, pg, errs = sign_up(b, P, fake, 'Paula Parent', 'paula@example.com', role='Parent')
         g = geo(pg)
         check('T4 a parent’s welcome says the matches are for their child', 'Everything here is matched to your child’s answers' in g['text'], g['text'][:240])
-        pg.click('#tour .btn.pri'); w(pg, 150)
-        check('T4 a parent’s tabs step says the school is their child’s', 'Clubs at your child’s school' in geo(pg)['text'], geo(pg)['text'])
-        pg.click('#tour .btn.pri'); w(pg, 150); pg.click('#tour .btn.pri'); w(pg, 150)
+        pg.click('#tour .btn.pri'); w(pg, 150); pg.click('#tour .btn.pri'); w(pg, 150); pg.click('#tour .btn.pri'); w(pg, 150)
         check('T4 a parent’s matches step says the match levels are for their child', 'for your child' in geo(pg)['text'], geo(pg)['text'])
+        pg.click('#tour .btn.pri'); w(pg, 150); pg.click('#tour .btn.pri'); w(pg, 250)
+        check('T4 a parent’s School step says the school is their child’s', geo(pg)['title'] == 'School' and 'Clubs and teams at your child’s school' in geo(pg)['text'], geo(pg)['text'])
+        pg.click('#tour .btn.pri'); w(pg, 250)
+        check('T4 a parent’s Community step is about Houston', geo(pg)['title'] == 'Community' and 'around Houston' in geo(pg)['text'], geo(pg)['text'])
         pg.click('[data-act="tourskip"]'); w(pg, 200); ctx.close()
         # a teacher
         fake = Fake(); fake.tour = True
@@ -334,7 +378,7 @@ def run(b):
 
     # ---------- T5: looks ----------
     def t5_looks():
-        shots = {0: 'welcome', 1: 'tabs', 4: 'bookmark', 6: 'settings'}
+        shots = {0: 'welcome', 1: 'tabs', 4: 'bookmark', 5: 'school', 7: 'explore', 8: 'activities', 10: 'settings'}
         for label, vp in (('phone', P), ('small-phone', SP5), ('tablet', TAB), ('desktop', D), ('short-desktop', {'width': 1100, 'height': 560})):
             for scheme in ('light', 'dark'):
                 fake = Fake(); fake.tour = True
@@ -344,7 +388,8 @@ def run(b):
                 for i in range(total):
                     g = geo(pg); c = g['c']
                     ok = c[0] >= -0.5 and c[2] <= g['vw'] + 0.5 and c[1] >= -0.5 and c[3] <= g['vh'] + 0.5 and not g['clip'] and (not g['t'] or not overlap(c, g['t'])) and (i == 0 or g['rings'] == 1)
-                    if not ok: bad.append((i + 1, g['title'], g['c'], g['t'], g['clip']))
+                    cut = pg.evaluate(RING_CLIP) if i else False
+                    if not ok or cut is not False: bad.append((i + 1, g['title'], g['c'], g['t'], g['clip'], cut))
                     if i in shots and scheme in ('light', 'dark'): pg.screenshot(path=f'{SP}/shots/tour-{label}-{scheme}-{shots[i]}.png')
                     pg.click('#tour .btn.pri'); w(pg, 120)
                 check(f'T5 {label} {scheme}: all {total} steps keep the card on screen, readable, and off its target', bad == [], bad)
@@ -361,7 +406,7 @@ def run(b):
         check('T6 the Start button has the focus when the tour opens', g['focus'] == 'Start', g['focus'])
         pg.keyboard.press('Enter'); w(pg, 200)
         g = geo(pg)
-        check('T6 Enter on the focused button goes to the next step', g['n'] == '2 of 7' and g['focus'] == 'Next', [g['n'], g['focus']])
+        check('T6 Enter on the focused button goes to the next step', g['n'] == '2 of 11' and g['focus'] == 'Next', [g['n'], g['focus']])
         pg.keyboard.press('Shift+Tab'); w(pg, 50)
         check('T6 Shift+Tab moves to the Back button inside the card', pg.evaluate("document.activeElement.closest('#tour')!==null&&document.activeElement.textContent.trim()==='Back'"), pg.evaluate("document.activeElement.textContent"))
         pg.keyboard.press('Escape'); w(pg, 250)
@@ -404,7 +449,7 @@ def run(b):
         ctx, pg, errs = newpage(b, D, fake, dict(GUEST, tab='School'))
         check('T7 a guest who opens the app on School sees no tour there', pg.evaluate("S.tab") == 'School' and not has_card(pg))
         tab(pg, 'Home'); w(pg, 300)
-        check('T7 it starts when they open Home', has_card(pg) and geo(pg)['n'] == '1 of 8', geo(pg) and geo(pg)['n'])
+        check('T7 it starts when they open Home', has_card(pg) and geo(pg)['n'] == '1 of 12', geo(pg) and geo(pg)['n'])
         tab(pg, 'Explore'); w(pg, 300)
         check('T7 and goes away on another tab', not has_card(pg))
         ctx.close()
@@ -481,6 +526,45 @@ def run(b):
         check('T8 no page errors', all(e == [] for e in all_errs[-6:]), [e[:2] for e in all_errs[-6:]])
         ctx.close()
     section(t8_records)
+
+    # ---------- T9: the tab visits (added 2026-11-30, after a friend said the tour should go through each section) ----------
+    def t9_visits():
+        # a student at another school, outside Houston: School and Community point at the search boxes, not at club cards
+        far = {'grade': '10th grade', 'school': 'East High School', 'schoolId': '080336000283', 'schoolPlace': 'Denver, CO', 'zip': '80202', 'learn': 'biology and chemistry', 'want': ['Join a club'], 'why': ['Trying new things'], 'time': '3-5 hours'}
+        for label, vp in (('desktop', D), ('phone', P)):
+            fake = Fake(); fake.tour = True
+            ctx, pg, errs, uid = logged_in_page(b, vp, fake, 'max@example.com', answers=far)
+            got = {}
+            for i in range(12):
+                g = geo(pg)
+                if g['title'] in ('School', 'Community', 'Explore', 'My Activities'):
+                    got[g['title']] = (g['tsel'], pg.evaluate("S.tab"), g['text'])
+                    check_step(f'T9 {label} other school, {g["title"]} step', pg)
+                if 'Done' in g['btns']: break
+                pg.click('#tour .btn.pri'); w(pg, 250)
+            check(f'T9 {label} other school: the School step points at the box that searches for the school’s clubs', got.get('School', ('',))[0] == '.qb' and 'A search for your school’s own clubs' in got.get('School', ('', '', ''))[2], got.get('School'))
+            check(f'T9 {label} other school: the Community step points at the box that searches near the ZIP code', got.get('Community', ('',))[0] == '.qb' and 'Volunteering near ZIP 80202' in got.get('Community', ('', '', ''))[2], got.get('Community'))
+            check(f'T9 {label} other school: Explore and My Activities point at the first card and the headings', got.get('Explore', ('',))[0] == '.it2' and got.get('My Activities', ('',))[0] == '.segs', [got.get('Explore'), got.get('My Activities')])
+            check(f'T9 {label} other school: each step was on its own tab', [got[k][1] for k in ('School', 'Community', 'Explore', 'My Activities')] == ['School', 'Community', 'Explore', 'My Activities'], got)
+            pg.click('[data-act="tourdone"]'); w(pg, 400)
+            check(f'T9 {label} other school: nothing was saved or changed on the way, and only the tour record was sent', not any(pg.evaluate("Object.values(S.saved).concat(Object.values(S.mine))")) and fake.meta_puts == [('max@example.com', {'toured': True})] and fake.violations == [], [fake.meta_puts, fake.violations])
+            check(f'T9 {label} other school: no page errors', errs == [], errs[:3])
+            ctx.close()
+        # a reload in the middle: the card goes (it lives in memory), the person stays on the tab, and the tour was not finished
+        fake = Fake(); fake.tour = True
+        ctx, pg, errs, uid = logged_in_page(b, D, fake, 'rae@example.com')
+        for _ in range(12):
+            if geo(pg)['title'] == 'Explore': break
+            pg.click('#tour .btn.pri'); w(pg, 200)
+        check('T9 a reload in the middle: on the Explore step first', geo(pg)['title'] == 'Explore' and pg.evaluate("S.tab") == 'Explore', [geo(pg)['title'], pg.evaluate("S.tab")])
+        pg.reload(); w(pg, 900)
+        check('T9 after the reload the person is still on Explore with no card', pg.evaluate("S.tab") == 'Explore' and not has_card(pg), pg.evaluate("S.tab"))
+        check('T9 a tour that was not finished is not counted as seen', pg.evaluate("me().toured") is not True and fake.meta_puts == [], [pg.evaluate("me().toured"), fake.meta_puts])
+        tab(pg, 'Home'); w(pg, 500)
+        check('T9 coming back to Home starts the tour again from the first step', has_card(pg) and geo(pg)['n'] == '1 of 11', geo(pg) and geo(pg)['n'])
+        check('T9 no page errors', errs == [], errs[:3])
+        ctx.close()
+    section(t9_visits)
 
 
 try:

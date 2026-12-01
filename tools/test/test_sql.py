@@ -302,6 +302,114 @@ try:
           len(J5['accounts_list']) == 500 and J5['accounts'] == 604 and [a['email'] for a in J5['accounts_list']][:4] == order, (len(J5['accounts_list']), J5['accounts']))
     must("delete from auth.users where email like 'bulk%@example.com'")
 
+    # ---------- feedback.sql: the Send feedback form and the Admin page's Feedback box ----------
+    FB_SQL = open(REPO + '/supabase/feedback.sql', encoding='utf-8').read()
+    check('S9 feedback.sql holds no email address, so nothing private is public', not re.findall(r'[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}', FB_SQL))
+    r = psql('', file=REPO + '/supabase/feedback.sql')
+    check('S9 supabase/feedback.sql runs once admin.sql has been run', r.returncode == 0, r.stderr)
+    q = lambda t: "'" + t.replace("'", "''") + "'"
+    fbn = lambda: count('public.feedback')
+    send = lambda msg, email='null', page='null', **kw: psql(f'select public.submit_feedback({msg}, {email}, {page})', **kw)
+    check('S9 a new project has no messages yet', fbn() == 0)
+    r = send(q('The robotics page has the wrong day.'), q('Kid@School.EDU'), q('School'), **anon)
+    check('S9 a visitor (not signed in) can send a message', r.returncode == 0 and fbn() == 1, r.stderr)
+    check('S9 it is stored with the message, the email in lower case and the page', one("select message || '|' || email || '|' || page from public.feedback") == 'The robotics page has the wrong day.|kid@school.edu|School')
+    check('S9 and with a time (now), and a number from the table', one("select count(*) from public.feedback where created_at > now() - interval '1 minute' and id is not null") == '1')
+    r = send(q('  padded words  '), q('   '), q('   '), **anon)
+    check('S9 spaces are trimmed and a blank email or page is stored as empty', r.returncode == 0 and one("select message || '|' || coalesce(email, 'NULL') || '|' || coalesce(page, 'NULL') from public.feedback where message like 'padded%'") == 'padded words|NULL|NULL', r.stderr)
+    r = send(q('Long page name'), 'null', q('x' * 60), **anon)
+    check('S9 a page name longer than 40 characters is cut, not refused', r.returncode == 0 and one("select length(page) from public.feedback where message = 'Long page name'") == '40', r.stderr)
+    r = psql("select public.submit_feedback(p_message => 'named only')", **anon)
+    check('S9 it works with just a message (the other two are optional)', r.returncode == 0 and one("select count(*) from public.feedback where message = 'named only' and email is null and page is null") == '1', r.stderr)
+    r = psql("select public.submit_feedback(p_page => 'Home', p_email => 'n@x.org', p_message => 'out of order')", **anon)
+    check('S9 and with the named values in any order (as PostgREST sends them)', r.returncode == 0 and one("select page || '|' || email from public.feedback where message = 'out of order'") == 'Home|n@x.org', r.stderr)
+    r = send(q('Signed in feedback'), 'null', q('Explore'), **auth_stu)
+    check('S9 a signed-in student can send one too, and nothing about who they are is stored', r.returncode == 0 and one("select count(*) from public.feedback where message = 'Signed in feedback'") == '1' and one("select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'feedback' and column_name ~ 'user|uid|ip'") == '0', r.stderr)
+    r = send(q("Robert'); drop table public.feedback;--"), q('bobby@example.com'), **anon)
+    check('S9 odd text is stored as plain text and does nothing', r.returncode == 0 and one("select message from public.feedback where email = 'bobby@example.com'") == "Robert'); drop table public.feedback;--")
+    r = send("E'line one\\nline two é\\ttab \U0001F600'", **anon)
+    check('S9 line breaks, accents and emoji are kept', r.returncode == 0 and one("select count(*) from public.feedback where message = E'line one\\nline two é\\ttab \U0001F600'") == '1', r.stderr)
+    n0 = fbn()
+    for label, msg, email, want in [
+        ('no message', "''", 'null', 'Write a few words first.'), ('a missing message', 'null', 'null', 'Write a few words first.'),
+        ('only spaces', "'      '", 'null', 'Write a few words first.'), ('two letters', "'ab'", 'null', 'Write a few words first.'),
+        ('2001 characters', q('x' * 2001), 'null', 'too long'),
+        ('an email with no @', "'fine words'", "'nope'", "doesn't look right"), ('an email with no dot after the @', "'fine words'", "'a@b'", "doesn't look right"),
+        ('an email with a space inside', "'fine words'", "'a b@c.co'", "doesn't look right"), ('an email with two @', "'fine words'", "'a@b@c.co'", "doesn't look right"),
+        ('an email of 255 characters', "'fine words'", "'" + 'a' * 246 + "@bbbb.com'", "doesn't look right")]:
+        e = err(f'select public.submit_feedback({msg}, {email})', **anon)
+        check(f'S9 refused with a plain message: {label}', want in e and 'P0001' in e and fbn() == n0, e[:200])
+    check('S9 a message of exactly 3 characters is fine', send(q('abc'), **anon).returncode == 0)
+    check('S9 a message of exactly 2000 characters is fine', send(q('y' * 2000), **anon).returncode == 0 and one("select count(*) from public.feedback where length(message) = 2000") == '1')
+    check('S9 an email of exactly 254 characters is fine', send(q('fine words'), q('a' * 245 + '@bbbb.com'), **anon).returncode == 0)
+    check('S9 the newest-first index is there', one("select count(*) from pg_indexes where indexname = 'feedback_newest_idx'") == '1')
+    r = psql('', file=REPO + '/supabase/feedback.sql'); k = fbn()
+    check('S9 running feedback.sql again is safe and keeps every message', r.returncode == 0 and fbn() == k and k > 5, r.stderr)
+    # nobody can read or change the table through the website
+    k = fbn(); m0 = one("select message from public.feedback order by id limit 1")
+    for who, kw in [('a visitor', anon), ('a signed-in student', auth_stu), ('the admin', ADM)]:
+        for label, sql in [('read it', 'select * from public.feedback'), ('read one column', 'select email from public.feedback'),
+                           ('write to it', "insert into public.feedback (message) values ('Evil message')"),
+                           ('change it', "update public.feedback set message = 'x'"), ('delete from it', 'delete from public.feedback'),
+                           ('empty it', 'truncate public.feedback')]:
+            e = err(sql, **kw)
+            check(f'S9 {who} cannot {label} through the website', 'permission denied' in e, e[:200])
+    check('S9 so nothing was lost or changed', fbn() == k and one("select message from public.feedback order by id limit 1") == m0)
+    # reading them: admins only
+    check('S9 a visitor cannot open admin_feedback()', 'permission denied' in err('select public.admin_feedback()', **anon))
+    e = err('select public.admin_feedback()', **auth_stu)
+    check('S9 a signed-in student is refused by admin_feedback() with "Admins only."', 'Admins only.' in e and '42501' in e, e[:200])
+    check('S9 a call with no user id in it is refused too', 'Admins only.' in err('select public.admin_feedback()', role='authenticated'))
+    raw = one('select public.admin_feedback()', **ADM)
+    try:
+        F = json.loads(raw)
+    except Exception:
+        F = {}; check('S9 admin_feedback() returns JSON for the admin', False, raw[:300])
+    check('S9 the admin gets the real count and the rows, and nothing else', set(F) == {'count', 'rows'} and F.get('count') == fbn() and len(F.get('rows', [])) == fbn(), (list(F), F.get('count'), fbn()))
+    rows = F.get('rows', [])
+    check('S9 each row has an id, the time, the message, the email and the page, and nothing else', bool(rows) and all(set(x) == {'id', 'created_at', 'message', 'email', 'page'} for x in rows), rows[:1])
+    check('S9 the newest message is first (the last one sent above, with its 254-character email)', rows[0]['message'] == 'fine words' and rows[0]['email'] == 'a' * 245 + '@bbbb.com', rows[0])
+    ids = [x['id'] for x in rows]
+    check('S9 rows are newest first (ids go down)', ids == sorted(ids, reverse=True) and len(set(ids)) == len(ids), ids[:5])
+    check('S9 the first message sent comes last, with its email and page as stored', rows[-1]['message'] == 'The robotics page has the wrong day.' and rows[-1]['email'] == 'kid@school.edu' and rows[-1]['page'] == 'School', rows[-1])
+    check('S9 an empty email or page comes back as null (not a string)', any(x['email'] is None for x in rows) and any(x['page'] is None for x in rows))
+    must("insert into public.feedback (message, created_at) select 'Bulk ' || g, now() - interval '1 day' - g * interval '1 second' from generate_series(1, 600) g")
+    F2 = json.loads(one('select public.admin_feedback()', **ADM))
+    check('S9 600 more messages: the list holds the newest 500, while the count is the real total', len(F2['rows']) == 500 and F2['count'] == fbn() and F2['count'] > 600, (len(F2['rows']), F2['count']))
+    check('S9 and the newest ones are the ones kept', all(not x['message'].startswith('Bulk ') for x in F2['rows'][:len(rows)]) and F2['rows'][0]['message'] == rows[0]['message'])
+    must("delete from public.feedback where message like 'Bulk %'")
+    # the flood guards
+    must("update public.feedback set created_at = now() - interval '2 minutes'")
+    check('S9 messages older than a minute do not count towards the limit', send(q('After a pause'), **anon).returncode == 0)
+    must("insert into public.feedback (message) select 'Bot ' || g from generate_series(1, 29) g")
+    check('S9 setup: 30 new rows inside the last minute', count('public.feedback', "where created_at > now() - interval '1 minute'") == 30)
+    k = fbn()
+    e = err("select public.submit_feedback('Late message')", **anon)
+    check('S9 a 31st new message within a minute is refused with a plain message', 'busy right now' in e and fbn() == k, e[:200])
+    must("update public.feedback set created_at = now() - interval '2 minutes'")
+    check('S9 a little later it takes messages again', send(q('Late message'), **anon).returncode == 0)
+    must("update public.feedback set created_at = now() - interval '2 minutes'")
+    must("insert into public.feedback (message, created_at) select 'Old ' || g, now() - interval '1 day' from generate_series(1, 10000 - (select count(*) from public.feedback)) g")
+    check('S9 setup: the table holds exactly 10,000 rows', fbn() == 10000, fbn())
+    e = err("select public.submit_feedback('Too many')", **anon)
+    check('S9 at 10,000 rows no new message is taken', 'busy right now' in e and fbn() == 10000, e[:200])
+    must("delete from public.feedback where message like 'Old %' or message like 'Bot %'")
+    check('S9 after clearing the junk in the Table Editor it takes messages again', send(q('Fresh message'), **anon).returncode == 0)
+    # who may run what, and how the functions run
+    qq = """select p.proname || ':' || string_agg(distinct a.grantee::regrole::text, ',' order by a.grantee::regrole::text)
+            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+            where n.nspname = 'public' and p.proname in ('submit_feedback', 'admin_feedback') and a.privilege_type = 'EXECUTE'
+            group by p.proname order by 1"""
+    got = one(qq)
+    check('S9 who may run each function: submit_feedback visitors and signed-in people, admin_feedback signed-in people only, never "public"',
+          got.splitlines() == ['admin_feedback:authenticated,postgres,service_role', 'submit_feedback:anon,authenticated,postgres,service_role'], got)
+    check('S9 the table has row-level security turned on, and the website roles have no rights on it', one("select relrowsecurity from pg_class where relname = 'feedback'") == 't' and one("select count(*) from information_schema.role_table_grants where table_schema = 'public' and table_name = 'feedback' and grantee in ('anon', 'authenticated')") == '0')
+    check('S9 both functions run with the owner\'s rights and an empty search path', one("select count(*) from pg_proc where proname in ('submit_feedback', 'admin_feedback') and prosecdef and proconfig @> array['search_path=\"\"']") == '2')
+    check('S9 the table is not tied to accounts (no link to auth.users)', one("select count(*) from pg_constraint where conrelid = 'public.feedback'::regclass and contype = 'f'") == '0')
+    must("delete from public.feedback where message not in ('The robotics page has the wrong day.', 'padded words')")
+    n_fb = fbn()
+
     # ---------- taking admin away, and deleting accounts ----------
     must(f"delete from public.admins where user_id = '{OWN}'")
     check('S6 once removed from the list the owner is refused again', one('select public.is_admin()', **ADM) == 'f' and 'Admins only.' in err('select public.admin_overview()', **ADM))
@@ -311,6 +419,7 @@ try:
     r = psql('select public.delete_my_account()', **ADM)
     check('S6 deleting the admin account (Settings > Delete my account) works and removes the admin row with it', r.returncode == 0 and count('public.admins') == 0 and count('auth.users') == 3 and count('public.profiles') == 3, r.stderr)
     check('S6 the waitlist is not tied to accounts, so it is untouched', count() == n_wl)
+    check('S6 and neither is the feedback', count('public.feedback') == n_fb)
 
     # ---------- the older tables are still closed ----------
     check('S7 a student still sees only their own profile', one('select count(*) from public.profiles', **auth_stu) == '1')

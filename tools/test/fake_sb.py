@@ -52,6 +52,10 @@ class Fake:
         self.wl_busy = False  # the database's flood guard is on
         self.ov_extra = {}    # replaces parts of the admin_overview() answer
         self.ov_old = False   # admin.sql from before the accounts list: no accounts_list, no has_account
+        self.fb_sql = False   # supabase/feedback.sql has been run: submit_feedback() and admin_feedback() exist
+        self.feedback = []    # {id, message, email, page, created_at}, oldest first
+        self.fb_busy = False  # the database's flood guard is on for feedback
+        self.fb_fail = False  # admin_feedback() answers with a server error (to see how the Admin page copes)
         self.n = 0
 
     # ---- helpers the tests use to set things up ----
@@ -112,6 +116,10 @@ class Fake:
 
     def add_waitlist(self, org, email, note=None, minutes_ago=0):
         self.waitlist.append({'id': len(self.waitlist) + 1, 'org': org, 'email': email, 'note': note,
+                              'created_at': (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).isoformat()})
+
+    def add_feedback(self, message, email=None, page=None, minutes_ago=0):
+        self.feedback.append({'id': len(self.feedback) + 1, 'message': message, 'email': email, 'page': page,
                               'created_at': (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).isoformat()})
 
     def overview(self):
@@ -350,6 +358,25 @@ class Fake:
                 return bad('The waitlist is busy right now. Please try again in a few minutes.')
             self.add_waitlist(org, email, note)
             return out(204)
+        # anyone can send feedback with the publishable key alone, signed in or not
+        if path == '/rest/v1/rpc/submit_feedback' and request.method == 'POST':
+            if auth:
+                self.violations.append('submit_feedback must be sent with the publishable key only, no Authorization header')
+            if not self.fb_sql:
+                return missing('submit_feedback(p_email, p_message, p_page)')
+            b = body if isinstance(body, dict) else {}
+            msg, email, page = (b.get('p_message') or '').strip(), (b.get('p_email') or '').strip().lower() or None, (b.get('p_page') or '').strip()[:40] or None
+            bad = lambda m: out(400, {'code': 'P0001', 'details': None, 'hint': None, 'message': m})
+            if len(msg) < 3:
+                return bad('Write a few words first.')
+            if len(msg) > 2000:
+                return bad('That message is too long. Keep it under 2000 characters.')
+            if email and (len(email) > 254 or not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email)):
+                return bad("That email doesn't look right. Fix it or leave it empty.")
+            if self.fb_busy:
+                return bad('Feedback is busy right now. Please try again in a few minutes.')
+            self.add_feedback(msg, email, page)
+            return out(204)
         tok = (auth or '').replace('Bearer ', '') if auth else ''
         info = self.access.get(tok)
         if self.force401 > 0:
@@ -418,6 +445,14 @@ class Fake:
             if uid not in self.admins:
                 return out(403, {'code': '42501', 'details': None, 'hint': None, 'message': 'Admins only.'})
             return out(200, self.overview())
+        if what == 'rpc/admin_feedback' and m == 'POST':
+            if not self.fb_sql:
+                return missing('admin_feedback without parameters')
+            if uid not in self.admins:
+                return out(403, {'code': '42501', 'details': None, 'hint': None, 'message': 'Admins only.'})
+            if self.fb_fail:
+                return out(500, {'message': 'boom'})
+            return out(200, {'count': len(self.feedback), 'rows': list(reversed(self.feedback))[:500]})
         if what == 'rpc/delete_my_account' and m == 'POST':
             if not self.rpc:
                 return out(404, {'code': 'PGRST202', 'details': 'Searched for the function public.delete_my_account without parameters, but no matches were found in the schema cache.',

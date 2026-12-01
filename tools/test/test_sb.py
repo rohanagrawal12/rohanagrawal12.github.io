@@ -915,6 +915,8 @@ try:
     OVQ = lambda f: f.calls('POST', '/rpc/admin_overview')
     ISQ = lambda f: f.calls('POST', '/rpc/is_admin')
     ADMOK = "!!document.querySelector('#main .ad-stats')"
+    # the Feedback box sits above the Waitlist box, so the Waitlist title is found by its words, not by being the first box
+    WLH = lambda pg: pg.evaluate("(()=>{const h=[...document.querySelectorAll('#main .pnl h2')].find(x=>x.textContent.startsWith('Waitlist'));return h?h.textContent:''})()")
     ADMBTN = "(()=>{const e=document.getElementById('hadm');return{vis:!e.hidden&&e.getBoundingClientRect().width>0,on:e.classList.contains('on'),txt:e.textContent}})()"
     BODY = lambda pg: pg.locator('body').inner_text()
     def adm_page(vp, f, adm=True, state=None, **kw):
@@ -983,7 +985,7 @@ try:
     check('S19 the waitlist is listed newest first with organization, email and note', [r['org'] for r in rows] == ['Maple Middle', '=cmd|" /C calc"!A1', '<i>Evil</i> Academy', 'Lincoln High'] and [r['email'] for r in rows] == ['office@maple.org', 'formula@test.org', 'x@evil.test', 'principal@lincoln.edu'], rows)
     check('S19 a row with no note shows no note line, and notes show what was written', rows[0]['note'] is None and ' '.join(rows[1]['note'].split()) == 'line one line two' and rows[3]['note'] == 'We run 40 clubs', rows)
     check('S19 every row has a readable date', all(re.match(r'^[A-Z][a-z]{2} \d{1,2}, \d{4}', r['when']) for r in rows), [r['when'] for r in rows])
-    check('S19 the heading counts the waitlist', pg.locator('#main .pnl h2').first.inner_text() == 'Waitlist (4)', pg.locator('#main .pnl h2').first.inner_text())
+    check('S19 the heading counts the waitlist', WLH(pg) == 'Waitlist (4)', WLH(pg))
     check('S19 text typed by visitors is shown as plain text: no HTML made, no script run', pg.locator('#main .ad-w img').count() == 0 and pg.locator('#main .ad-w i').count() == 0 and pg.evaluate("window.__xss") is None and len(DIALOGS) == d0, (pg.locator('#main .ad-w img').count(), DIALOGS[d0:]))
     bars = pg.evaluate("[...document.querySelectorAll('#main .ad-bars i')].map(e=>[e.style.height,e.className])")
     exp = [['3%', 'z'] if n == 0 else [f'{max(6, round(n / 5 * 100))}%', ''] for n in DAYS]
@@ -1043,7 +1045,7 @@ try:
     check('S19 Refresh shows "Refreshing…" while it works and is switched off', lab == 'Refreshing…' and dis, (lab, dis))
     check('S19 a double click on Refresh asks only once', len(OVQ(fake)) == n0 + 1, len(OVQ(fake)) - n0)
     t2 = pg.evaluate("[...document.querySelectorAll('#main .ad-s')].map(e=>e.querySelector('.ad-n').textContent)")
-    check('S19 Refresh shows the new entry at the top and the new total', pg.locator('#main .ad-w b').first.inner_text() == 'Brand New School' and t2[-1] == '5' and pg.locator('#main .pnl h2').first.inner_text() == 'Waitlist (5)', (pg.locator('#main .ad-w b').first.inner_text(), t2))
+    check('S19 Refresh shows the new entry at the top and the new total', pg.locator('#main .ad-w b').first.inner_text() == 'Brand New School' and t2[-1] == '5' and WLH(pg) == 'Waitlist (5)', (pg.locator('#main .ad-w b').first.inner_text(), t2))
 
     # the person is removed from the admin list while the page is open
     fake.admins.discard(bossid)
@@ -1149,7 +1151,7 @@ try:
     fake.ov_extra = {'waitlist': 1234}
     ctx, pg, errs, uid = adm_page(D, fake, adm=True)
     pg.wait_for_function(ADMOK, timeout=8000); w(pg, 300)
-    check('S19 when there are more entries than are listed, the page says so and where the rest are', pg.locator('#adm_w_n').inner_text() == 'Type part of a school, an email or a note to find one. Only the newest 2 of 1,234 are loaded here. The rest are in Supabase, Table Editor, waitlist.' and pg.locator('#main .pnl h2').first.inner_text() == 'Waitlist (1,234)' and pg.locator('#admnote').inner_text() == '', pg.locator('#adm_w_n').inner_text())
+    check('S19 when there are more entries than are listed, the page says so and where the rest are', pg.locator('#adm_w_n').inner_text() == 'Type part of a school, an email or a note to find one. Only the newest 2 of 1,234 are loaded here. The rest are in Supabase, Table Editor, waitlist.' and WLH(pg) == 'Waitlist (1,234)' and pg.locator('#admnote').inner_text() == '', pg.locator('#adm_w_n').inner_text())
     ctx.close()
     fake = Fake(); fake.sql = True; fake.add_user(BOSS, PW); fake.make_admin(BOSS); fake.add_waitlist('Solo School', 'solo@school.edu', None)
     ctx, pg, errs, uid = adm_page(D, fake, adm=True)
@@ -1202,7 +1204,7 @@ try:
         return f
     ACCS = "[...document.querySelectorAll('#main .ad-a')].map(e=>({name:e.querySelector('b').textContent,tag:e.querySelector('.ad-t')?e.querySelector('.ad-t').textContent:null,email:e.querySelector('.em').textContent,meta:e.querySelector('.meta').textContent}))"
     WLR = "[...document.querySelectorAll('#main .ad-w')].map(e=>({org:e.querySelector('b').textContent,email:e.querySelector('.em').firstChild.textContent,tag:e.querySelector('.em .ad-t')?e.querySelector('.em .ad-t').textContent:null}))"
-    H2S = "[...document.querySelectorAll('#main .pnl h2')].map(h=>h.textContent)"
+    H2S = "[...document.querySelectorAll('#main .pnl h2')].map(h=>h.textContent).filter(t=>!t.startsWith('Feedback'))"
     APNL = "(()=>{const p=[...document.querySelectorAll('#main .pnl')].find(x=>x.querySelector('h2').textContent.startsWith('Accounts'));if(!p)return null;const n=p.querySelector('#adm_a_n'),b=p.querySelector('#adm_a_list'),q=p.querySelector('#adm_q_a');return{text:p.innerText,note:n?n.textContent:null,more:p.querySelector('[data-act=admmore]')?1:0,box:b?{h:b.clientHeight,sh:b.scrollHeight,oy:getComputedStyle(b).overflowY}:null,q:q?q.value:null}})()"
     DT = r'\w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2}(?: [AP]M)?'
 
@@ -1252,7 +1254,7 @@ try:
     tab(pg, 'Settings'); tab(pg, 'Admin'); w(pg, 300)
     check('S20 going to another page and back keeps the search too, without asking the server again', pg.input_value('#adm_q_a') == 'bulk05' and cnt() == 5 and len(OVQ(fake)) == 2, (pg.input_value('#adm_q_a'), cnt(), len(OVQ(fake))))
     tab(pg, 'Settings'); pg.click('#main [data-act="logout"]'); w(pg, 900)
-    check('S20 logging out forgets what was typed in the search boxes and the list itself', pg.evaluate("JSON.stringify(ADMQ)") == '{"a":"","w":""}' and 'bulk000@example.com' not in pg.content(), pg.evaluate("JSON.stringify(ADMQ)"))
+    check('S20 logging out forgets what was typed in the search boxes and the list itself', pg.evaluate("JSON.stringify(ADMQ)") == '{"a":"","w":"","f":""}' and 'bulk000@example.com' not in pg.content(), pg.evaluate("JSON.stringify(ADMQ)"))
     check('S20 no page errors', errs == [], errs[:3])
     ctx.close()
 

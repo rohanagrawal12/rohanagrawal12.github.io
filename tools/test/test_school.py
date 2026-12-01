@@ -133,8 +133,21 @@ def SCHOOLS_OR_NONE(schools, colleges, key):
 w = lambda pg, ms=250: pg.wait_for_timeout(ms)
 def txt(pg, sel='body'):
     return pg.locator(sel).inner_text()
-def opts(pg):
+def opts_raw(pg):
+    """Every option as the two lines the page shows: [first line, second line]."""
     return pg.eval_on_selector_all('#sc_list .sco', "els=>els.map(e=>[e.querySelector('b').textContent,e.querySelector('small').textContent])")
+def opts(pg):
+    """Every option as [name, 'City, ST ZIP'] (a college has no ZIP). The page now shows "name · city, state" on the first line
+    (plus the ZIP when two options would read the same) and "ZIP · kind of school" on the second; this puts the pieces back
+    together so the checks below can read them the old way. The new look itself is checked in S9."""
+    out = []
+    for b_, s_ in opts_raw(pg):
+        name, _, place = b_.partition(' · ')
+        m = re.match(r'^(.*?)( \d{5})?$', place)
+        place, zip_dup = m.group(1), (m.group(2) or '').strip()
+        zip_ = zip_dup or (s_.split(' · ')[0] if re.match(r'\d{5}', s_) else '')
+        out.append([name, (place + ' ' + zip_).strip()])
+    return out
 def names(pg):
     return [o[0] for o in opts(pg)]
 def typ(pg, text):
@@ -198,6 +211,11 @@ def run(b):
         check('D1 each file is under 700 KB and together they are under 4 MB (a phone only loads one or two)', max(sizes) < 700_000 and sum(sizes) < 4_000_000, (max(sizes), sum(sizes)))
         readme = open(os.path.join(REPO, 'data', 'schools', 'README.md'), encoding='utf-8').read() if os.path.exists(os.path.join(REPO, 'data', 'schools', 'README.md')) else ''
         check('D1 data/schools/README.md says where the lists come from', 'CyberSkyline' in readme and 'NCES' in readme, readme[:100])
+        # added 2026-11-30: a friend saw schools called "Reedy H S" and could not find them by typing "high school"
+        short = [r[0] for d, r in rows if re.search(r"(?<![-/\w])(H S|Hs|HS|H\.S\.|SHS|JSHS)(?![-/\w])|( Sch| Schl| Acad| Acads)$", r[0])]
+        check('D1 the short forms (H S, Hs, HS, Sch, Acad ...) are written out in full in the high school names', short == [], short[:5])
+        check('D1 writing the names out merged no two schools: still 33,760 high schools', len(rows) == 33760, len(rows))
+        check('D1 the README says the short forms were written out in full', 'out in full' in readme, '')
     section(d1_files)
 
     # ---------- D2: the national entries ----------
@@ -220,7 +238,7 @@ def run(b):
         t = txt(pg, 'body')
         # who sees what
         def counts(ans):
-            return pg.evaluate("""(ans)=>{S.ans=ans;const p=pool();const c=s=>p.filter(r=>r.o.scope===s&&!r.o.nat).length,n=s=>p.filter(r=>r.o.scope===s&&r.o.nat).length;return{school:c('School'),community:c('Community'),explore:c('Explore'),chapters:n('School'),orgs:n('Community')}}""", ans)
+            return pg.evaluate("""(ans)=>{S.ans=ans;const p=pool();const c=s=>p.filter(r=>r.o.scope===s&&!r.o.nat&&!r.o.fl).length,n=s=>p.filter(r=>r.o.scope===s&&r.o.nat).length;return{school:c('School'),community:c('Community'),explore:c('Explore'),chapters:n('School'),orgs:n('Community')}}""", ans)
         LOW = dict(ANS, school='Lowell High', schoolId='x1', schoolPlace='San Francisco, CA')
         check('D2 Village School + Houston: 98 school clubs, 31 Houston ones, 28 programs, and no national entries', counts(ANS) == dict(school=98, community=31, explore=28, chapters=0, orgs=0), counts(ANS))
         check('D2 another school + Houston: the 37 national clubs, the 31 Houston ones, 28 programs', counts(dict(LOW, zip='77095')) == dict(school=0, community=31, explore=28, chapters=37, orgs=0), counts(dict(LOW, zip='77095')))
@@ -612,6 +630,32 @@ def run(b):
                     check('S7 phone: the Search Google and School website buttons are full width and at least 44px tall', bx and bx['height'] >= 44 and bx['width'] >= 280, bx)
                 ctx.close()
     section(s7_layout)
+
+    # ---------- S9: how an option reads (added 2026-11-30 after a friend saw two schools with the same title) ----------
+    def s9_option_text():
+        ctx, pg, errs, reqs = quiz_page(b)
+        pg.click('#sc_in'); typ(pg, 'lincoln high school')
+        raw = opts_raw(pg)
+        two = [r for r in raw if r[0].startswith('Lincoln High School · Houston, TX')]
+        check('S9 a school reads "name · city, state" on the first line', bool(two), raw[:4])
+        check('S9 the second line says the kind of school (public, private or college), with the ZIP code', two and re.fullmatch(r'\d{5} · (Public|Private) school', two[0][1]), two)
+        check('S9 no two options read exactly the same on the first line', len({r[0] for r in raw}) == len(raw), raw)
+        pg.fill('#sc_in', ''); typ(pg, 'lincoln academy')
+        raw = opts_raw(pg)
+        check('S9 a school with a title of its own keeps its ZIP code on the second line (not repeated on the first)', raw and raw[0][0] == 'Lincoln Academy · Austin, TX' and raw[0][1] == '78701 · Private school', raw[:2])
+        ctx.close()
+        # two schools with the same name, city and state (only the ZIP code differs)
+        dup = {'7': SCHOOLS['7'] + [["Washington High School", "Houston", "TX", "77001", "p", "w1", ""], ["Washington High School", "Houston", "TX", "77099", "p", "w2", ""]], '9': SCHOOLS['9']}
+        ctx, pg, errs, reqs = newpage(b, P, Fake(), state=QUIZ0, schools=dup)
+        pg.select_option('select[data-id="grade"]', '10th grade'); pg.fill('input[data-id="zip"]', '77095'); w(pg, 250)
+        pg.click('#sc_in'); typ(pg, 'washington high')
+        raw = opts_raw(pg)
+        check('S9 two schools with the same name in the same town are told apart by their ZIP code on the first line', sorted(r[0] for r in raw) == ['Washington High School · Houston, TX 77001', 'Washington High School · Houston, TX 77099'] and all(re.fullmatch(r'(Public|Private) school', r[1]) for r in raw), raw)
+        pg.locator('#sc_list .sco').first.click(); w(pg, 250)
+        check('S9 picking one of them saves that school (its id) and its place', pg.evaluate("S.ans.schoolId") in ('w1', 'w2') and pg.evaluate("S.ans.schoolPlace") == 'Houston, TX', pg.evaluate("[S.ans.schoolId,S.ans.schoolPlace]"))
+        check('S9 no page errors', errs == [], errs[:3])
+        ctx.close()
+    section(s9_option_text)
 
 
 try:
