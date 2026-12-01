@@ -11,9 +11,9 @@ One page, no build step. Open `index.html` in a browser to try it.
 - `data/`: the opportunity list (`opportunities.json` and a spreadsheet copy)
 - `data/schools/`: the school lists behind the quiz's school search box (the README there says where the data comes from)
 - `assets/`: logos, app icons, previews and a demo screen recording
-- `tools/`: the scripts that make the school lists and the national clubs and groups, the browser tests, and the scripts for the welcome-screen pictures and demo videos
+- `tools/`: the scripts that make the school lists, the national clubs and groups and the newsletter flyers, the browser tests, the scripts for the welcome-screen pictures and demo videos, and the pitch deck builder (`tools/deck/`)
 - `docs/`: brand sheet, Synthesia video prompt, pitch answers, landing page copy
-- `supabase/schema.sql`: database tables for accounts, saves, posts, friends and messages
+- `supabase/`: the SQL files for the database: `schema.sql` (tables for accounts, saves, posts, friends and messages), `delete_account.sql`, `admin.sql` (the school waitlist and the Admin page) and `feedback.sql` (the Send feedback form and the Admin Feedback box). Run them in the Supabase SQL Editor in that order; each is safe to run twice.
 - `CLAUDE.md`: project notes so an AI assistant can pick up where the last session stopped
 
 ## Where the school data comes from
