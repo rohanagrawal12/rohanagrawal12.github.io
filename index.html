@@ -268,6 +268,9 @@ h1,h2,h3{font-family:inherit;letter-spacing:-.02em}h1,h2{font-weight:800}h3{font
 @media(max-width:760px){.ad-two{grid-template-columns:minmax(0,1fr)}.ad-w{grid-template-columns:minmax(0,1fr)}.ad-w .meta{text-align:left;order:3}.ad-w .ad-nt{order:2}}
 /* Admin page: one account in the accounts list, and its small tag. */
 .ad-a{padding:12px 0;border-bottom:1px solid var(--line)}.ad-a:last-child{border-bottom:0}.ad-a b,.ad-a .em{overflow-wrap:anywhere}.ad-a .meta{margin-top:2px}.ad-t{display:inline-block;margin-left:8px;padding:0 8px;border:1.5px solid var(--line);border-radius:6px;font-size:12px;font-weight:700;line-height:1.7;color:var(--mut);vertical-align:1px;overflow-wrap:anywhere}
+/* Admin page: the email in the accounts list is a button (tap it to see that person's top matches), the open account gets an edge on its left, and the box with the matches sits above the list. */
+.ad-e{display:inline-block;max-width:100%;background:none;border:0;padding:6px 0;margin:0;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none}.ad-e:hover,.ad-a.on .ad-e{text-decoration-color:currentColor}.ad-a.on{border-left:3px solid var(--acc);padding-left:10px}
+#adm_a_top{scroll-margin:84px 0 92px}.ad-m{border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:14px 16px;margin:0 0 10px}.ad-mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ad-mh .em{overflow-wrap:anywhere}.ad-mt{margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.ad-mh .ad-mt{margin-top:0}.ad-m .ad-r small{font-weight:400;color:var(--mut)}.ad-m .ad-r span{overflow-wrap:anywhere}
 /* Admin page: one feedback message: the date, the page it came from, the email if one was given, then the message in the person's own words with the line breaks kept. */
 .ad-f{padding:12px 0;border-bottom:1px solid var(--line)}.ad-f:last-child{border-bottom:0}.ad-fh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.ad-fh .meta{margin:0}.ad-fh .ad-t{margin-left:0}.ad-fm{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
 /* The quiet "Send feedback" line at the bottom of every page in the app, and the same link in the footer of the welcome pages. */
@@ -890,7 +893,8 @@ const SB_URL="https://urotelcllngtcctheelb.supabase.co",SB_KEY="sb_publishable_s
 // feedback form (FBPAGE is the page it was opened from, sent along with the message; FBBACK is where Back and Done return to).
 // ADMF: the feedback messages on the Admin page ({n, rows}); ADMFNO: true when supabase/feedback.sql has not been run (the
 // box then says how to turn it on); ADMFERR: a short error when they could not be loaded.
-let SBS=SBON?get("bl.sb",null):null,INFO="",FORM={},AUTHBUSY=false,sbRun=false,sbAgain=false,sbTimer=0,sbFails=0,sbNeedPull=false,sbRefreshing=null,ADM=null,ADMBUSY=false,ADMERR="",ADMAT=0,ADMNO=false,ADMQ={a:"",w:"",f:""},WLOK="",WLF={},WLFROM="intro",FBOK=false,FBF={},FBBACK=null,FBPAGE="",ADMF=null,ADMFNO=false,ADMFERR="";
+// ADMU: the email that is open in the Admin page's Accounts list ({e: the email, s: load, ok, none, off or err, and top: the matches or m: a short message}); ADMUQ: counts the taps on emails, so an answer that comes back late for an email that was closed or replaced is ignored.
+let SBS=SBON?get("bl.sb",null):null,INFO="",FORM={},AUTHBUSY=false,sbRun=false,sbAgain=false,sbTimer=0,sbFails=0,sbNeedPull=false,sbRefreshing=null,ADM=null,ADMBUSY=false,ADMERR="",ADMAT=0,ADMNO=false,ADMQ={a:"",w:"",f:""},WLOK="",WLF={},WLFROM="intro",FBOK=false,FBF={},FBBACK=null,FBPAGE="",ADMF=null,ADMFNO=false,ADMFERR="",ADMU=null,ADMUQ=0;
 // Makes sure a saved login always has the two lists of items the server knew about at the last sync.
 if(SBS)SBS.known=Object.assign({saved:[],doing:[]},SBS.known);
 // sbNet: the sentence for no internet. SBMSG: turns Supabase's error codes into plain sentences, including the one
@@ -947,7 +951,7 @@ async function sbReq(path,o){o=o||{};let tok=await sbToken();if(!tok)return{ok:f
 /* the login is over (expired or signed out elsewhere): forget it and clear the personal data on this device. It stays in the account online. */
 // sbWipe(): clears the personal data from this device (answers, saved items, open cards, Admin numbers and what was
 // typed in the Admin search boxes). It stays in the account online.
-function sbWipe(){UV=null;S.ans={};S.done=false;S.saved={};S.mine={};S.open={};S.compose=null;ck="";ADM=null;ADMBUSY=false;ADMERR="";ADMAT=0;ADMNO=false;ADMQ={a:"",w:"",f:""};ADMF=null;ADMFNO=false;ADMFERR="";const u=users[S.me];if(u)delete u.ans}
+function sbWipe(){UV=null;S.ans={};S.done=false;S.saved={};S.mine={};S.open={};S.compose=null;ck="";ADM=null;ADMBUSY=false;ADMERR="";ADMAT=0;ADMNO=false;ADMQ={a:"",w:"",f:""};ADMF=null;ADMFNO=false;ADMFERR="";ADMU=null;ADMUQ++;const u=users[S.me];if(u)delete u.ans}
 // sbEnded(msg): the login is over. Forgets it, wipes the personal data and shows the message on the log in screen.
 function sbEnded(msg){if(!SBS)return;SBS=null;sbSave();sbWipe();S.me=null;INFO=msg;if(S.stage==="app"||S.stage==="chpw")S.stage="login";render()}
 // sbOut(): logging out. Tells the server to end this login (without waiting for the answer), then forgets it and
@@ -1406,9 +1410,10 @@ function admLine(w){const d=ADM||{},all=w==="a"?(d.accounts_list||[]):w==="f"?((
  return total>all.length?`${t} Only the newest ${all.length.toLocaleString()} of ${total.toLocaleString()} are loaded here. ${w==="a"?"Everyone is in Supabase, Authentication, Users.":w==="f"?"The rest are in Supabase, Table Editor, feedback.":"The rest are in Supabase, Table Editor, waitlist."}`:t}
 // admTag(t): a small boxed tag, like "On the waitlist: ...". The text is escaped.
 const admTag=t=>`<span class="ad-t">${esc(t)}</span>`;
-// admAcc(a): one account: name, an "On the waitlist" tag if it applies, email, then role, joined date and last log in,
-// and whether the quiz is done. Everything typed by visitors goes through esc().
-const admAcc=a=>`<div class="ad-a"><b>${esc(a.name||"No name")}</b>${a.wl_org?admTag("On the waitlist: "+a.wl_org):""}<div class="em">${esc(a.email)}</div><div class="meta">${esc([a.role,a.provider&&a.role!=="Organizer"?"Provider":"","Joined "+fmt(a.created_at),"Last log in "+(a.last_login?fmt(a.last_login):"never"),a.quiz_done?"Quiz done":"No quiz yet"].filter(Boolean).join(" · "))}</div></div>`;
+// admAcc(a): one account: name, an "On the waitlist" tag if it applies, the email (a button: tapping it opens that
+// person's top matches in the box above the list; on is true for the one that is open), then role, joined date and last
+// log in, and whether the quiz is done. Everything typed by visitors goes through esc().
+const admAcc=a=>{const on=!!ADMU&&ADMU.e===a.email;return`<div class="ad-a${on?" on":""}"><b>${esc(a.name||"No name")}</b>${a.wl_org?admTag("On the waitlist: "+a.wl_org):""}<div class="em"><button class="ad-e" data-act="admtop" data-v="${esc(a.email)}" aria-expanded="${on}" aria-controls="adm_a_top">${esc(a.email)}</button></div><div class="meta">${esc([a.role,a.provider&&a.role!=="Organizer"?"Provider":"","Joined "+fmt(a.created_at),"Last log in "+(a.last_login?fmt(a.last_login):"never"),a.quiz_done?"Quiz done":"No quiz yet"].filter(Boolean).join(" · "))}</div></div>`};
 // admWl(r): one waitlist entry: the school or organization, the date, the email (with a "Has an account" tag if it
 // applies) and the note. Everything typed by visitors goes through esc().
 const admWl=r=>`<div class="ad-w"><b>${esc(r.org)}</b><span class="meta">${esc(fmt(r.created_at))}</span><span class="em">${esc(r.email)}${r.has_account?admTag("Has an account"):""}</span>${r.note?`<span class="meta ad-nt">${esc(r.note)}</span>`:""}</div>`;
@@ -1421,6 +1426,76 @@ function admList(w){const r=admRows(w),q=ADMQ[w].trim();return r.length?r.map(w=
 // admDraw(w): draws only the rows and the line above them again, so the search box keeps its cursor and its text while
 // someone types. The list jumps back to the top for each new search.
 function admDraw(w){const l=$("adm_"+w+"_list"),n=$("adm_"+w+"_n");if(l){l.innerHTML=admList(w);l.scrollTop=0}if(n)n.textContent=admLine(w)}
+// topFor(a): works out one person's top matches from their quiz answers (a), in the same three groups and the same order as
+// "Your top matches" on their own Home page: the best three of the School tab, the Community tab and the Explore tab (flyers
+// left out). It borrows the page's own matching: for a moment their answers take the place of the admin's own (S.ans) and of
+// the saved results (cache), and both are put back before it returns, so nothing of theirs stays in the page. The answers
+// themselves are never shown or kept: only each match's name, kind and match level are given back.
+function topFor(a){
+ // keep, kc, kk: the admin's own answers and saved results, put back at the end (even if the matching fails).
+ const keep=S.ans,kc=cache,kk=ck;
+ try{S.ans=a;
+  // R: the ranked list that makes sense for that person (their school and ZIP code decide what is left out). title: the name
+  // of each group, the same ones their Home page uses.
+  const R=pool(),title={School:notVillage()?"Clubs to look for":"At your school",Community:notHouston()?"Groups with branches near you":"Near you",Explore:"Online and national"};
+  // For each group: its title and its best three, each as a name, a kind and a 1 to 10 match level. Flyers are left out, and
+  // so are any posts made on this device (r.o.owner): the person would never see those on their own screen.
+  return["School","Community","Explore"].map(t=>({t:title[t],rows:R.filter(r=>r.o.scope===t&&!r.o.fl&&!r.o.owner).slice(0,3).map(r=>({n:r.o.name,y:TY[r.o.type]||r.o.type,s:r.score}))}))}
+ finally{S.ans=keep;cache=kc;ck=kk}}
+// admTopBox(): the box above the Accounts list that shows one person's top matches (nothing while no email is open). It has
+// their email and a Close button, then one of: Loading, a note that admin_matches.sql has not been run, a short message, or
+// the three groups with their best three and the match levels. Everything goes through esc().
+function admTopBox(){const u=ADMU;if(!u)return"";
+ // head: the small label, the email and the Close button.
+ const head=`<div class="ad-mh"><div><div class="ad-mt">Top matches</div><b class="em">${esc(u.e)}</b></div><button class="lk" data-act="admtopx">Close</button></div>`,
+  // body: what goes under the head.
+  body=u.s==="load"?`<p class="mut" role="status">Loading…</p>`
+   :u.s==="off"?`<p class="mut">Top matches aren’t turned on yet. Run supabase/admin_matches.sql in the Supabase SQL Editor, then tap the email again.</p>`
+   :u.s==="err"?`<div class="inf" role="alert">${esc(u.m)}</div>`
+   :u.s==="none"?`<p class="mut">${esc(u.m)}</p>`
+   :u.top.map(g=>`<div class="ad-mt">${esc(g.t)}</div>${g.rows.length?g.rows.map(r=>`<div class="ad-r"><span>${esc(r.n)}<span class="meta"> · ${esc(r.y)}</span></span><b>${r.s}<small>/10</small></b></div>`).join(""):`<div class="empty">Nothing here yet.</div>`}`).join("");
+ return`<div class="ad-m" role="region" aria-label="Top matches for ${esc(u.e)}">${head}${body}</div>`}
+// admTopShow(): after the open email changes, updates the page without redrawing the whole list: fills the box above the
+// list, marks which email is open (so the list keeps its place and the tapped button keeps the keyboard focus) and brings the
+// box into view with the smallest scroll that shows it.
+function admTopShow(){const b=$("adm_a_top");if(b)b.innerHTML=admTopBox();
+ // Marks the open email and clears the mark from the others.
+ document.querySelectorAll("#adm_a_list .ad-e").forEach(x=>{const on=!!ADMU&&x.dataset.v===ADMU.e;x.setAttribute("aria-expanded",on);x.closest(".ad-a").classList.toggle("on",on)});
+ // Scrolls the box into view.
+ if(b&&ADMU)b.scrollIntoView({block:"nearest"})}
+// admTop(e): the tap on an email in the Accounts list. Opens that person's top matches in the box above the list (a second
+// tap on the same email closes it; after an error it tries again). It asks the database, which checks again that the caller
+// is an admin, for that one person's quiz answers (admin_user_answers, from supabase/admin_matches.sql), works the matches
+// out in the page (topFor) and keeps only those, not the answers. Only the latest tap counts: an answer that comes back for
+// an email that was closed or replaced is ignored.
+function admTop(e){if(!sbAdmin()||!e)return;
+ // The same email again closes the box, unless it failed or was not turned on (then the tap tries again).
+ if(ADMU&&ADMU.e===e&&ADMU.s!=="err"&&ADMU.s!=="off"){admTopClose();return}
+ // q: this tap's number. uid: who is asking (to stop if the person changes while waiting).
+ const q=++ADMUQ,uid=SBS.uid;ADMU={e,s:"load"};admTopShow();
+ // Asks for that person's quiz answers.
+ sbReq("/rest/v1/rpc/admin_user_answers",{method:"POST",body:{p_email:e}}).then(r=>{
+  // Stops if the person changed, or if another email was tapped (or the box was closed) while waiting.
+  if(!sbIn()||SBS.uid!==uid||q!==ADMUQ||!ADMU||ADMU.e!==e)return;
+  // The database says this person is not an admin: forgets that and hides the Admin page, like the Refresh button does.
+  if(r.status===403||(r.j&&r.j.code==="42501")){SBS.adm=false;sbSave();ADM=null;ADMU=null;render();return}
+  // j: the answer, if it came back as an object. ans: the quiz answers inside it.
+  const j=r.ok&&r.j&&typeof r.j==="object"&&!Array.isArray(r.j)?r.j:null,ans=j&&j.found?j.answers:null;
+  // No account with that email any more.
+  if(j&&!j.found)ADMU={e,s:"none",m:"That account isn’t there any more."};
+  // An account with no quiz answers saved: nothing to match.
+  else if(j&&(!ans||typeof ans!=="object"||Array.isArray(ans)||!Object.keys(ans).length))ADMU={e,s:"none",m:"They haven’t taken the quiz yet, so there are no matches to show."};
+  // Answers: works out the matches and keeps only those. If the answers are odd and the matching fails, says so.
+  else if(j){try{ADMU={e,s:"ok",top:topFor(ans)}}catch(x){ADMU={e,s:"err",m:"Couldn’t work out their matches."}}}
+  // 404: admin_matches.sql has not been run.
+  else if(r.status===404||(r.j&&r.j.code==="PGRST202"))ADMU={e,s:"off"};
+  // Anything else: a short error (no internet, or a general one).
+  else ADMU={e,s:"err",m:r.net?sbNet:"Couldn’t load their matches. Please try again."};
+  admTopShow()})}
+// admTopClose(): closes the top matches box and gives the keyboard focus back to the email that opened it.
+function admTopClose(){const e=ADMU&&ADMU.e;ADMU=null;ADMUQ++;admTopShow();
+ // Puts the focus back on that email's button, if it is still in the list.
+ if(e){const b=[...document.querySelectorAll("#adm_a_list .ad-e")].find(x=>x.dataset.v===e);if(b)b.focus()}}
 // admFbBox(): everything inside the Feedback box on the Admin page: the title (with the count once the messages have
 // loaded), then one of: a note that feedback.sql has not been run, a short error, "Loading…", "No feedback yet.", or a
 // search box with the messages in a scroll box.
@@ -1457,10 +1532,10 @@ function adminView(){const d=ADM,head=`<div class="eyebrow">ADMIN</div><h1>Admin
 <div class="ad-stats">${tiles.map(([l,v])=>`<div class="ad-s"><div class="ad-n">${n(v)}</div><div class="ad-l">${l}</div></div>`).join("")}</div>
 <section class="pnl" id="adm_fb">${admFbBox()}</section>
 <section class="pnl"><h2>Waitlist (${n(d.waitlist)})</h2>${rows.length?`<div class="row"><button class="btn" data-act="admcopy" data-v="emails">Copy emails</button><button class="btn" data-act="admcopy" data-v="sheet">Copy as spreadsheet</button></div><p class="meta" id="admnote" role="status"></p><input class="ad-q" id="adm_q_w" type="search" value="${esc(ADMQ.w)}" placeholder="Search school, email or note" aria-label="Search the waitlist" aria-controls="adm_w_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_w_n" role="status">${esc(admLine("w"))}</p><div class="ad-sc" id="adm_w_list" tabindex="0" role="region" aria-label="Waitlist, scrollable list">${admList("w")}</div>`:`<div class="empty">Nobody has joined yet.</div>`}</section>
-<section class="pnl"><h2>Accounts (${n(d.accounts)})</h2>${acc===null?`<p class="mut" style="margin:0">Names and emails aren’t turned on yet. Run the newest admin.sql in Supabase, then tap Refresh.</p>`:acc.length?`<input class="ad-q" id="adm_q_a" type="search" value="${esc(ADMQ.a)}" placeholder="Search name or email" aria-label="Search accounts" aria-controls="adm_a_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_a_n" role="status">${esc(admLine("a"))}</p><div class="ad-sc" id="adm_a_list" tabindex="0" role="region" aria-label="Accounts, scrollable list">${admList("a")}</div>`:`<div class="empty">No accounts yet.</div>`}</section>
+<section class="pnl"><h2>Accounts (${n(d.accounts)})</h2>${acc===null?`<p class="mut" style="margin:0">Names and emails aren’t turned on yet. Run the newest admin.sql in Supabase, then tap Refresh.</p>`:acc.length?`<input class="ad-q" id="adm_q_a" type="search" value="${esc(ADMQ.a)}" placeholder="Search name or email" aria-label="Search accounts" aria-controls="adm_a_list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="meta" id="adm_a_n" role="status">${esc(admLine("a"))}</p><div id="adm_a_top" aria-live="polite">${admTopBox()}</div><div class="ad-sc" id="adm_a_list" tabindex="0" role="region" aria-label="Accounts, scrollable list">${admList("a")}</div>`:`<div class="empty">No accounts yet.</div>`}</section>
 <section class="pnl"><h2>New accounts, last 14 days</h2>${days.length?`<div class="ad-bars" role="img" aria-label="New accounts per day from ${esc(dd(days[0].day))} to today: ${days.map(x=>x.n).join(", ")}">${days.map(x=>`<i class="${x.n?"":"z"}" style="height:${x.n?Math.max(6,Math.round(x.n/mx*100)):3}%" title="${esc(dd(x.day))}: ${x.n}"></i>`).join("")}</div><div class="ad-ax"><span>${esc(dd(days[0].day))}</span><span>Today</span></div>`:`<div class="empty">Nothing yet.</div>`}</section>
 <div class="ad-two"><section class="pnl"><h2>Most saved</h2>${list(d.top_saved,t=>{const o=ALL.find(x=>x.id===t.opp_id);return rr({name:o?o.name:t.opp_id,n:t.n})})}</section><section class="pnl"><h2>Schools</h2>${list(d.schools,rr)}<h2 style="margin-top:22px">Grades</h2>${list(d.grades,rr)}</section></div>
-<p class="meta">${ADMAT?"Updated "+esc(new Date(ADMAT).toLocaleTimeString([],{timeStyle:"short"}))+". ":""}Accounts show name, email and dates. Nobody’s quiz answers or saved items are shown. <a href="https://supabase.com/dashboard/project/urotelcllngtcctheelb" target="_blank" rel="noopener">Open Supabase</a></p>`}
+<p class="meta">${ADMAT?"Updated "+esc(new Date(ADMAT).toLocaleTimeString([],{timeStyle:"short"}))+". ":""}Accounts show name, email and dates. Nobody’s quiz answers or saved items are shown. Tap an email to see that person’s top matches. <a href="https://supabase.com/dashboard/project/urotelcllngtcctheelb" target="_blank" rel="noopener">Open Supabase</a></p>`}
 // uvOn(): the Admin page's "View as a student" button. Sets the admin's own answers and lists aside and shows the made-up
 // student's, starting on Home. Only a real admin can do it.
 function uvOn(){if(UV||!sbAdmin())return;
@@ -1952,6 +2027,9 @@ async function act(a,d){
   FBOK=true;FBF={};F({err:""})}
  // admload: the Admin page's Refresh button. Loads the numbers again.
  else if(a==="admload"){if(!sbAdmin())return;ADMERR="";admLoad();render()}
+ // admtop: an email in the Admin page's Accounts list. Opens that person's top matches above the list (a second tap on the
+ // same email closes them). admtopx: the Close button of that box.
+ else if(a==="admtop")admTop(d.v);else if(a==="admtopx")admTopClose();
  // admcopy: copies the waitlist rows that match the search box (all of them when nothing is typed), either just the
  // emails or a spreadsheet (tab separated, each cell made safe by csvSafe). rows: those waitlist rows. em: true when
  // only the emails were asked for.

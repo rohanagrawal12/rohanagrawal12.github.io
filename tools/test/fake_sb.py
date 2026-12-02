@@ -56,6 +56,8 @@ class Fake:
         self.feedback = []    # {id, message, email, page, created_at}, oldest first
         self.fb_busy = False  # the database's flood guard is on for feedback
         self.fb_fail = False  # admin_feedback() answers with a server error (to see how the Admin page copes)
+        self.am_sql = False   # supabase/admin_matches.sql has been run: admin_user_answers() exists
+        self.am_fail = False  # admin_user_answers() answers with a server error (to see how the Admin page copes)
         self.n = 0
 
     # ---- helpers the tests use to set things up ----
@@ -453,6 +455,19 @@ class Fake:
             if self.fb_fail:
                 return out(500, {'message': 'boom'})
             return out(200, {'count': len(self.feedback), 'rows': list(reversed(self.feedback))[:500]})
+        if what == 'rpc/admin_user_answers' and m == 'POST':
+            # the real one is SQL (supabase/admin_matches.sql, tested in test_sql.py): admins only, one email at a time
+            if not self.am_sql:
+                return missing('admin_user_answers(p_email)')
+            if uid not in self.admins:
+                return out(403, {'code': '42501', 'details': None, 'hint': None, 'message': 'Admins only.'})
+            if self.am_fail:
+                return out(500, {'message': 'boom'})
+            em = ((body or {}).get('p_email') or '').strip().lower() if isinstance(body, dict) else ''
+            user = next((u for e, u in self.users.items() if e.lower() == em), None)
+            if not user:
+                return out(200, {'found': False})
+            return out(200, {'found': True, 'answers': (self.profiles.get(user['id']) or {}).get('quiz_answers') or {}})
         if what == 'rpc/delete_my_account' and m == 'POST':
             if not self.rpc:
                 return out(404, {'code': 'PGRST202', 'details': 'Searched for the function public.delete_my_account without parameters, but no matches were found in the schema cache.',

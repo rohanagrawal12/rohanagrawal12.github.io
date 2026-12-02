@@ -410,6 +410,71 @@ try:
     must("delete from public.feedback where message not in ('The robotics page has the wrong day.', 'padded words')")
     n_fb = fbn()
 
+    # ---------- admin_matches.sql: tap an email on the Admin page to see that person's top matches ----------
+    AM_SQL = open(REPO + '/supabase/admin_matches.sql', encoding='utf-8').read()
+    check('S10 admin_matches.sql holds no email address, so nothing private is public', not re.findall(r'[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}', AM_SQL))
+    r = psql('', file=REPO + '/supabase/admin_matches.sql')
+    check('S10 supabase/admin_matches.sql runs once admin.sql has been run', r.returncode == 0, r.stderr)
+    r = psql('', file=REPO + '/supabase/admin_matches.sql')
+    check('S10 running it a second time is safe', r.returncode == 0, r.stderr)
+    am = lambda email, **kw: one(f"select public.admin_user_answers({email})", **kw)
+    n_users, n_prof, n_act = count('auth.users'), count('public.profiles'), count('public.activity')
+    A = json.loads(am(q('student@example.com'), **ADM))
+    check('S10 the admin gets found and that one person\'s quiz answers, exactly as saved', A == {'found': True, 'answers': {'grade': '10th grade', 'school': 'The Village School', 'learn': 'secret words'}}, A)
+    check('S10 only those two keys come back: no id, no password hash, no email, no saved items, no other account',
+          set(A) == {'found', 'answers'} and 'HASH-SECRET' not in json.dumps(A) and 'encrypted_password' not in json.dumps(A) and STU not in json.dumps(A) and 'student@example.com' not in json.dumps(A))
+    check('S10 and nothing about the other people leaks into it', 'Another school' not in json.dumps(A) and 'The Village School' in json.dumps(A) and 'Owner' not in json.dumps(A))
+    A2 = json.loads(am(q('  Student@EXAMPLE.com '), **ADM))
+    check('S10 capital letters and spaces around the email do not matter', A2 == A, A2)
+    A3 = json.loads(am(q('kid2@example.com'), **ADM))
+    check('S10 another person gets their own answers', A3 == {'found': True, 'answers': {'grade': '10th grade', 'school': 'Another school (not listed yet)'}}, A3)
+    A4 = json.loads(am(q('old@example.com'), **ADM))
+    check('S10 a person with a profile but no quiz answers comes back found, with empty answers', A4 == {'found': True, 'answers': {}}, A4)
+    NOP = user('noprofile@example.com', 2)
+    A5 = json.loads(am(q('noprofile@example.com'), **ADM))
+    check('S10 a person with no profile row yet comes back found, with empty answers', A5 == {'found': True, 'answers': {}}, A5)
+    must(f"delete from auth.users where id = '{NOP}'")
+    A6 = json.loads(am(q('nobody@example.com'), **ADM))
+    check('S10 an email with no account comes back found: false', A6 == {'found': False}, A6)
+    for label, arg in [('a blank email', q('')), ('only spaces', q('   ')), ('a missing email', 'null'), ('a percent sign', q('%')), ('a pattern', q('%@example.com')),
+                       ('an underscore pattern', q('_tudent@example.com')), ('SQL in the text', q("x' or '1'='1")), ('a half of an address', q('student'))]:
+        try:
+            got = json.loads(am(arg, **ADM))
+        except Exception as e:
+            got = 'ERR ' + str(e)
+        check(f'S10 {label} finds nobody (exact matches only, so it cannot be used to read everyone)', got == {'found': False}, got)
+    must("insert into auth.users (email, created_at, encrypted_password) values ('', now(), 'HASH-SECRET-blank')")
+    A7 = json.loads(am(q(''), **ADM))
+    check('S10 even an account that has an empty email is not handed out for a blank email', A7 == {'found': False}, A7)
+    must("delete from auth.users where email = ''")
+    check('S10 reading answers changed nothing: the same number of accounts, profiles and saved items', (count('auth.users'), count('public.profiles'), count('public.activity')) == (n_users, n_prof, n_act))
+    # who may ask
+    check('S10 a visitor cannot run it', 'permission denied' in err(f"select public.admin_user_answers({q('student@example.com')})", **anon))
+    e = err(f"select public.admin_user_answers({q('student@example.com')})", **auth_stu)
+    check('S10 a signed-in student is refused with "Admins only." and gets nothing', 'Admins only.' in e and '42501' in e and 'secret words' not in e, e[:200])
+    e2 = err(f"select public.admin_user_answers({q('nobody@example.com')})", **auth_stu)
+    check('S10 and the refusal is the same whether or not the email has an account, so it cannot be used to find out who is signed up', e.split('\n')[0] == e2.split('\n')[0] and 'Admins only.' in e2, (e[:120], e2[:120]))
+    e3 = err(f"select public.admin_user_answers({q('student@example.com')})", role='authenticated')
+    check('S10 a call with no user id in it is refused too', 'Admins only.' in e3, e3[:200])
+    e4 = err(f"select public.admin_user_answers({q('kid2@example.com')})", role='authenticated', uid=OLD)
+    check('S10 a signed-in person asking about someone else is refused (and about themselves, too: it is for admins only)', 'Admins only.' in e4 and 'Admins only.' in err(f"select public.admin_user_answers({q('old@example.com')})", role='authenticated', uid=OLD))
+    # how it is built
+    qq = """select p.proname || ':' || string_agg(distinct a.grantee::regrole::text, ',' order by a.grantee::regrole::text)
+            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+            where n.nspname = 'public' and p.proname = 'admin_user_answers' and a.privilege_type = 'EXECUTE'
+            group by p.proname"""
+    got = one(qq)
+    check('S10 only signed-in people may run it (and the owner roles), never "public" or visitors', got == 'admin_user_answers:authenticated,postgres,service_role', got)
+    check('S10 it runs with the owner\'s rights and an empty search path', one("select count(*) from pg_proc where proname = 'admin_user_answers' and prosecdef and proconfig @> array['search_path=\"\"']") == '1')
+    check('S10 it takes exactly one email (so one person at a time) and nothing else', one("select pg_get_function_arguments(p.oid) from pg_proc p where p.proname = 'admin_user_answers'") == 'p_email text')
+    check('S10 there is only one version of it', one("select count(*) from pg_proc where proname = 'admin_user_answers'") == '1')
+    check('S10 admin_overview() still never returns anyone\'s quiz answers (the new file does not change it)', 'secret words' not in one('select public.admin_overview()', **ADM) and 'quiz_answers' not in one('select public.admin_overview()', **ADM))
+    must(f"delete from public.admins where user_id = '{OWN}'")
+    check('S10 once the owner is taken off the admins list it refuses them too', 'Admins only.' in err(f"select public.admin_user_answers({q('student@example.com')})", **ADM))
+    run_admin()
+    check('S10 and works again after section 3 of admin.sql is run again', json.loads(am(q('student@example.com'), **ADM))['found'] is True)
+
     # ---------- taking admin away, and deleting accounts ----------
     must(f"delete from public.admins where user_id = '{OWN}'")
     check('S6 once removed from the list the owner is refused again', one('select public.is_admin()', **ADM) == 'f' and 'Admins only.' in err('select public.admin_overview()', **ADM))
