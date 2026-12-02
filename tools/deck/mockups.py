@@ -98,3 +98,33 @@ def flat(shot, out, w=900, radius_frac=0.025, border=(196, 196, 202)):
     ImageDraw.Draw(canvas).rounded_rectangle((0, 0, w - 1, h - 1), r, outline=border + (255,), width=max(2, round(w * 0.003)))
     canvas.save(out)
     return canvas.size
+
+
+def paper(src, out, w=1400, angle=0.0, radius_frac=0.012, border=(196, 196, 202), shadow=True):
+    """A flat picture (a screenshot of a sheet, a flyer, a strip of the newsletter) lying a little crooked, with a soft shadow, like a
+    piece of paper dropped on a desk (the owner, 2026-12-02: "opportunities are scattered"). `w` is the width of the picture itself in
+    pixels, `angle` the turn in degrees (clockwise). The finished picture is bigger than the picture itself (room for the turn and the
+    shadow) but has the same middle, so a slide can put the middle of this picture where the middle of the piece should be.
+    Returns the size of the finished picture in pixels."""
+    im = Image.open(src).convert('RGB')
+    h = round(w * im.height / im.width)
+    im = im.resize((w, h), Image.LANCZOS)
+    r = max(2, round(w * radius_frac))
+    card = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    card.paste(im, (0, 0), _mask((w, h), r))
+    ImageDraw.Draw(card).rounded_rectangle((0, 0, w - 1, h - 1), r, outline=border + (255,), width=max(2, round(w * 0.002)))
+    pad = round(w * 0.10)
+    layer = Image.new('RGBA', (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    layer.paste(card, (pad, pad), card)
+    if angle:
+        layer = layer.rotate(-angle, resample=Image.BICUBIC, expand=True)
+    if shadow:
+        a = layer.split()[3]
+        m = Image.new('L', layer.size, 0)
+        m.paste(a, (0, round(w * 0.014)))
+        m = m.filter(ImageFilter.GaussianBlur(w * 0.018)).point(lambda v: int(v * 0.30))
+        sh = Image.new('RGBA', layer.size, INK + (0,))
+        sh.putalpha(m)
+        layer = Image.alpha_composite(sh, layer)
+    layer.save(out)
+    return layer.size

@@ -11,9 +11,8 @@ versions, each one labelled with its code (2B, 3G) and one plain line about it. 
 
     python3 tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --shots tools/deck/shots --news tools/deck/news
     python3 tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx \\
-        --draft 1H,2G,3H,4G,5L,6L,7L,8D --locked 1H,3H,4G --slides 2,5,6,7,8 \\
-        --skip 2A,2C,2E,2F,5B,6G,6H,6I,6J,8A \\
-        --tags "2B=you were unsure between this and 2D;7L=your pick, with experienced engineer;8D=your pick, with your words"
+        --draft 1H,2K,3H,4K,5L,6L,7L,8D --locked 1H,7L --slides 2,3,4,5,6,8 \\
+        --tags "3H=your pick, now with orange full stops;8D=your pick, with your words"
 
 It writes <name>-pick-sheet.pdf next to the .pptx (and the pages as pictures in a folder called pick-sheet-pages, to look at).
 --draft names the versions that are in the draft deck: they get a red code box and an "IN THE DRAFT" tag. --tags adds a few
@@ -89,21 +88,23 @@ def wrap(d, text, f, width):
 JOBS = {
     1: ('Business name', ['Your business name and your logo', 'A hook that grabs attention', 'Your why: Convenience, Community, Future'],
         'You say your name and introduce yourself out loud: your name is not on any slide.'),
-    2: ('The problem', ['The problem you found', 'How you know it is real: the survey'],
-        'In 2G to 2J the words say what the picture shows. The pictures are from your school’s own newsletter (no names, emails or QR codes).'),
-    3: ('The solution', ['How Bulletin works', 'How it meets the need', 'What it is worth to a student'], ''),
+    2: ('The problem', ['The problem you found: opportunities are scattered', 'How you know it is real: the survey (11 of 16)'],
+        'Every version shows the spreadsheet and the school newsletter, as you asked. The flyers and the sentence are from your school’s newsletter (no names, emails or QR codes). The spreadsheet is drawn from your club list: it is not a screenshot of the school’s own sheet.'),
+    3: ('The solution', ['How Bulletin works', 'How it meets the need', 'What it is worth to a student'],
+        'No new ideas here, only orange full stops. 3G and 3K were Pin Red and are now Ink and Paper, because orange does not go on red.'),
     4: ('Who it is for', ['Demographic: who they are', 'Geographic: where they are', 'Psychographic: what they care about',
                           'Behavioral: what they do'],
-        '4D, 4G and 4H name the four types. 4A and 4C show the four facts without the names, so you would say the names out loud.'),
+        'You asked for: middle and high school students, building their passions, in the US. 4L puts the four type names on the slide. 4I to 4K are the sentence, and you say the four names out loud.'),
     5: ('Evidence', ['Proof that people want it: the results of your survey, your testers or your live website'],
-        'Percents are of the 19 students who answered: 63% is the 12 who said yes, 84% adds the 4 who said maybe, 21% is the 4 who mentioned service hours. 40 to 80 hours is from the school newsletter.'),
-    6: ('The process', ['What you did to build it, step by step', 'The roadblocks and fails, and what you changed'],
-        'Every version has an icon in each step. 6L and 6M put a word under every step and show a real picture of the website.'),
+        'Every version has a picture now: the real app on a phone or a laptop, or the school’s service hours banner. Percents are of the 19 students who answered: 63% is the 12 who said yes, 84% adds the 4 who said maybe, 21% is the 4 who mentioned service hours.'),
+    6: ('The process', ['Your three values first: Convenience, Community, Future', 'What you did to build it, step by step: Form, Feedback, Fixes, Website',
+                         'The roadblocks and fails, and what you changed: Name, Quiz, Design'],
+        'You asked to start with your values, so they are the first block on every version. 6K to 6M are steps that climb; 6N is a row, so slide 6 no longer looks like slide 4. “Google”, “classmates” and “live” are in your notes, not on the slide, to stay at 10 words.'),
     7: ('Reaching people', ['Who you reached out to: your classmates', 'Who reviewed it: an IT professional and an experienced engineer',
                             'How people get it: the website', 'The feedback is positive'],
         'The reviewers are described as “IT professional” and “experienced engineer”, not by their employer. Nobody pays yet.'),
     8: ('The ask', ['What you need: Village and nearby schools', 'Why you need it: to reach more students', 'What it will accomplish: students build passions'],
-        'The class limit is 10 words, so the slides are shorter than your sentence: you say all of it out loud (it is in the notes, with the closing lines).'),
+        'Every version says “Partner with Village & nearby schools.” The “&” is a symbol, not a word, so each slide is 10 words. The class limit is 10, so the slides are shorter than your sentence: you say all of it out loud (it is in the notes, with the closing lines).'),
 }
 MODE_NAME = {'paper': 'Paper and Ink', 'ink': 'Ink and white', 'red': 'Pin Red and white'}
 
@@ -148,21 +149,25 @@ def colors_block(d, y):
     y += sw + 80
     return paragraphs(d, y, ['No slide uses all three. Each uses two, so nothing is crowded.',
                              'Across the deck you see all three, so the brand is clear.',
+                             'Orange is only a small touch on slides 2 to 5, because you asked for it. It is not one of your three colors: say “no orange” and it goes.',
                              'Want a color changed? Say so, like: make 7L ink.',
                              'Versions that say “real screens” show the real app.'])
 
 
 # ---- 3. the cover -----------------------------------------------------------------------------------------------------
 # What changed since the last sheet. This is the only part of the sheet that is written for one round: change it each round.
-# (Round 5, 2026-12-01 21:07 Central, sent again 2026-12-02 07:04: the owner wants the words on slide 2 to match the pictures, no "out of 19"
-# numbers on slide 5, a fuller slide 6, 7L with "experienced engineer", and on slide 8 "reach more students, help them build passions" and
-# the word "nearby schools" in 8D.)
+# (Round 6, 2026-12-02 07:32 Central: slide 2 says "opportunities are scattered" with pictures of the spreadsheet and the newsletter, a touch of
+# orange on slides 2 to 5, an image on slide 5, new words on slide 4 (middle & high school students building passions in the US) that
+# do not look like slide 6, "Village & nearby schools" on slide 8, and slide 6 starting with the three values, then Form, Feedback, Fixes,
+# Website.)
 CHANGED = [
-    'Slide 2: the words now match the picture on each version. 2G says “Clubs hide in spreadsheets.”, 2H says “New flyers every week.” and 2I asks “Where are the clubs?”. 2J is new: “Flyers. Spreadsheets.” with both kinds of picture. 2B and 2D are still here.',
-    'Slide 5: no more “12 of 19”. It is a percent now: 63% said yes, 84% said yes or maybe, 21% mentioned service hours. 5L (63% with a bar), 5M (84%, yes and maybe) and 5G (three kinds of proof) are new.',
-    'Slide 6: the steps are taller and wider, the words are bigger and every step has a small icon. 6L has a bigger laptop. In 6M the phone is on the left and the steps climb to the right.',
-    'Slide 7: 7L is yours, now with “Experienced engineer”. The other three say it too.',
-    'Slide 8: 8D now says “Partner with Village, nearby schools. Reach more students. Build passions.” The class limit is 10 words, so “including” and “help them” are out. 8K is 8D with “Help build passions.” and no Village.',
+    'Slide 2: it now says “Opportunities are scattered.” and the pictures lie around the slide like papers on a desk: a spreadsheet of clubs, two flyers and the sentence from your school’s newsletter. “11 of 16 surveyed students struggle.” is under it. The spreadsheet is drawn from your club list, not a screenshot of the school’s own sheet: send me a screenshot (teacher names and emails hidden) and I will swap it in.',
+    'Orange: a small touch of orange on slides 2 to 5 (a number, a bar, the full stops, one square on a map). It is not one of your three colors, so say “no orange” if you would rather not have it.',
+    'Slide 3: only the orange full stops are new. 3H is still your pick.',
+    'Slide 4: new words, in yours: “Middle & high school students building passions in the US.” 4L is new and names the four types. None of them looks like slide 6 now.',
+    'Slide 5: every version has a picture now (the real app, or the school’s service hours banner). 5N is new: the website on a laptop.',
+    'Slide 6: it starts with your three values, then Form, Feedback, Fixes (Name, Quiz, Design) and Website. 6N is a row instead of steps. A heads-up: to stay at 10 words, “Google”, “classmates” and “live” are not on the slide: you say them.',
+    'Slide 8: “Partner with Village & nearby schools. Reach more students. Build passions.” The “&” is a symbol, so it is still 10 words.',
 ]
 
 
@@ -185,7 +190,7 @@ def cover():
     steps.append((str(len(steps) + 1), 'Send me your picks like this:'))
     y = steps_block(d, y, steps)
     d.rectangle((M, y, PW - M, y + 112), outline=INK, width=3)
-    d.text((M + 28, y + 56), ', '.join(DRAFT) if DRAFT else '1H  2G  3H  4G  5G  6L  7L  8D', font=font(40, True), fill=INK, anchor='lm')
+    d.text((M + 28, y + 56), ', '.join(DRAFT) if DRAFT else '1H  2K  3H  4K  5L  6L  7L  8D', font=font(40, True), fill=INK, anchor='lm')
     y += 112 + 40
     y = paragraphs(d, y, ['That is the draft I made, with the slides you already picked in it. Change only the slides you want: anything you don’t mention stays as it is.'], 30, GRAY)
     y += 14
