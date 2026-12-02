@@ -11,9 +11,9 @@ versions, each one labelled with its code (2B, 3G) and one plain line about it. 
 
     python3 tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --shots tools/deck/shots --news tools/deck/news
     python3 tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx \\
-        --draft 1H,2G,3H,4G,5G,6L,7L,8D --locked 1H,3H,4G --slides 2,5,6,7,8 \\
-        --skip 5A,5B,5C,5D,5E,5F,6G,6H,6I,6J,2A,2C,2E,2F \\
-        --tags "2B=your earlier pick;2D=your pick;6K=your pick;8D=your pick"
+        --draft 1H,2G,3H,4G,5L,6L,7L,8D --locked 1H,3H,4G --slides 2,5,6,7,8 \\
+        --skip 2A,2C,2E,2F,5B,6G,6H,6I,6J,8A \\
+        --tags "2B=you were unsure between this and 2D;7L=your pick, with experienced engineer;8D=your pick, with your words"
 
 It writes <name>-pick-sheet.pdf next to the .pptx (and the pages as pictures in a folder called pick-sheet-pages, to look at).
 --draft names the versions that are in the draft deck: they get a red code box and an "IN THE DRAFT" tag. --tags adds a few
@@ -90,20 +90,20 @@ JOBS = {
     1: ('Business name', ['Your business name and your logo', 'A hook that grabs attention', 'Your why: Convenience, Community, Future'],
         'You say your name and introduce yourself out loud: your name is not on any slide.'),
     2: ('The problem', ['The problem you found', 'How you know it is real: the survey'],
-        '2G, 2H and 2I use pictures from your school’s own newsletter (no names, emails or QR codes).'),
+        'In 2G to 2J the words say what the picture shows. The pictures are from your school’s own newsletter (no names, emails or QR codes).'),
     3: ('The solution', ['How Bulletin works', 'How it meets the need', 'What it is worth to a student'], ''),
     4: ('Who it is for', ['Demographic: who they are', 'Geographic: where they are', 'Psychographic: what they care about',
                           'Behavioral: what they do'],
         '4D, 4G and 4H name the four types. 4A and 4C show the four facts without the names, so you would say the names out loud.'),
     5: ('Evidence', ['Proof that people want it: the results of your survey, your testers or your live website'],
-        'Real numbers: 19 students answered, 12 said yes (4 more said maybe, 2 no, 1 left it blank), 8 classmates tested it, and 4 of the 19 mentioned service hours. 40 to 80 hours is from the school newsletter.'),
+        'Percents are of the 19 students who answered: 63% is the 12 who said yes, 84% adds the 4 who said maybe, 21% is the 4 who mentioned service hours. 40 to 80 hours is from the school newsletter.'),
     6: ('The process', ['What you did to build it, step by step', 'The roadblocks and fails, and what you changed'],
-        '6K is your pick. 6L and 6M put a word under every step and show a real picture of the website.'),
-    7: ('Reaching people', ['Who you reached out to: your classmates', 'Who reviewed it: an IT professional and an engineer',
+        'Every version has an icon in each step. 6L and 6M put a word under every step and show a real picture of the website.'),
+    7: ('Reaching people', ['Who you reached out to: your classmates', 'Who reviewed it: an IT professional and an experienced engineer',
                             'How people get it: the website', 'The feedback is positive'],
-        'The reviewers are described as “an IT professional” and “an engineer”, not by their employer. Nobody pays yet.'),
-    8: ('The ask', ['What you need: schools', 'Why you need it: to reach students', 'What it will accomplish: more students join'],
-        'Every version says all three. The closing lines (“and then finish your presentation”) are in the notes.'),
+        'The reviewers are described as “IT professional” and “experienced engineer”, not by their employer. Nobody pays yet.'),
+    8: ('The ask', ['What you need: Village and nearby schools', 'Why you need it: to reach more students', 'What it will accomplish: students build passions'],
+        'The class limit is 10 words, so the slides are shorter than your sentence: you say all of it out loud (it is in the notes, with the closing lines).'),
 }
 MODE_NAME = {'paper': 'Paper and Ink', 'ink': 'Ink and white', 'red': 'Pin Red and white'}
 
@@ -154,15 +154,15 @@ def colors_block(d, y):
 
 # ---- 3. the cover -----------------------------------------------------------------------------------------------------
 # What changed since the last sheet. This is the only part of the sheet that is written for one round: change it each round.
-# (Round 4, Tue 2026-12-01 20:02 Central: the owner picked 1H and 3H, said "idk between 2D and 2b" and asked for pictures of the
-# problem at their school, a new idea for slide 5, a word under more steps on 6K and a picture of the website, positive reviews on
-# slide 7 and a new last line on 8D.)
+# (Round 5, 2026-12-01 21:07 Central, sent again 2026-12-02 07:04: the owner wants the words on slide 2 to match the pictures, no "out of 19"
+# numbers on slide 5, a fuller slide 6, 7L with "experienced engineer", and on slide 8 "reach more students, help them build passions" and
+# the word "nearby schools" in 8D.)
 CHANGED = [
-    'Slide 2: 2B and 2D are still here. 2G, 2H and 2I are new: each shows a real picture from your school’s newsletter, so students at your school see the problem they know.',
-    'Slide 5: five new ideas, 5G to 5K (asked, said yes, tested, live; the service hours rule; the live website; the survey as one bar). The old survey-number versions are not on this sheet.',
-    'Slide 6: 6K is here. 6L and 6M are 6K with a word under every step and a real picture of the website.',
-    'Slide 7: all new. It says you got positive reviews from most of the classmates who tried it, an IT professional and an engineer. No small numbers.',
-    'Slide 8: 8D is here with a different picture of the website, and 8J has two. The last line is now “More students join.”',
+    'Slide 2: the words now match the picture on each version. 2G says “Clubs hide in spreadsheets.”, 2H says “New flyers every week.” and 2I asks “Where are the clubs?”. 2J is new: “Flyers. Spreadsheets.” with both kinds of picture. 2B and 2D are still here.',
+    'Slide 5: no more “12 of 19”. It is a percent now: 63% said yes, 84% said yes or maybe, 21% mentioned service hours. 5L (63% with a bar), 5M (84%, yes and maybe) and 5G (three kinds of proof) are new.',
+    'Slide 6: the steps are taller and wider, the words are bigger and every step has a small icon. 6L has a bigger laptop. In 6M the phone is on the left and the steps climb to the right.',
+    'Slide 7: 7L is yours, now with “Experienced engineer”. The other three say it too.',
+    'Slide 8: 8D now says “Partner with Village, nearby schools. Reach more students. Build passions.” The class limit is 10 words, so “including” and “help them” are out. 8K is 8D with “Help build passions.” and no Village.',
 ]
 
 
