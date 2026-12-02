@@ -18,33 +18,45 @@ you slide (you finish out loud after the ask; the closing lines are in the slide
 everything its item asks for: the `REQUIRE` table in `make_deck.py` lists it, the script prints "directions check" and says
 which version leaves something out, and the pick sheet prints the same list at the top of each slide's page.
 
-`make_deck.py` knows 45 versions, each named by its slide number and a letter: 1G to 1K, 2A to 2F, 3G to 3K, 4A, 4C, 4D, 4G,
-4H, 5A to 5F, 6G to 6K, 7D, 7E, 7F, 7I, 7J, 7K, and 8A, 8D to 8I. On 2026-12-01 every older version that left out something
-its slide has to show was taken out or rewritten. Taken out: 1A to 1F (no why), 3A to 3F (nothing about how it works), 4B, 4E,
-4F, 6A to 6F (each showed only the steps or only the fixes), 7A to 7C, 7G, 7H, 8B and 8C, and slide 9 (9A to 9E) and the extra
-slide WA to WD, which go with the Thank you and How it started slides. Rewritten with the same letter: 2C and 8A, 8D to 8F (they
-now say why you need it and what it will do). Not changed at all: 2A, 2B, 2D to 2F, 4A, 4C, 4D, 5A to 5F and 7D to 7F. The old
-versions are in git history (commit ac771c6 and earlier). So 2B, 4A and 5C, which were round 1 picks, are exactly what the owner
-saw; 1A, 3C, 6C and 8C are replaced by 1G, 3G, 6H and 8G.
+`make_deck.py` knows 54 versions, each named by its slide number and a letter: 1G to 1K, 2A to 2I, 3G to 3K, 4A, 4C, 4D, 4G,
+4H, 5A to 5K, 6G to 6M, 7L to 7O, and 8A and 8D to 8J. Round 3 (Tue 2026-12-01, evening) took out or rewrote every older version
+that left out something its slide has to show. Taken out then: 1A to 1F (no why), 3A to 3F (nothing about how it works), 4B,
+4E, 4F, 6A to 6F (each showed only the steps or only the fixes), 7A to 7C, 7G, 7H, 8B and 8C, and slide 9 (9A to 9E) and the extra
+slide WA to WD, which went with the Thank you and How it started slides. Round 4 (the same night, after the owner's 20:02
+message) took out all of slide 7's older versions (7D, 7E, 7F, 7I, 7J, 7K: "the numbers arent impressive for slide 7") and added:
+**2G to 2I** (slide 2 with real crops of the school newsletter, because "im pitching to students from my school"), **5G to 5K**
+("we need a new idea for slide 5": the proof in four steps, the school's service hours rule, a bar of every answer),
+**6L and 6M** (the owner's pick 6K with a word under every step and a real picture of the app: the home page or the school
+search), **7L to 7O** (positive reviews, and from whom: most classmates, an IT professional, an engineer) and **8J** (8D with two
+phones). Slide 8 now ends "More students join." and its older third line, "Passions, organized.", is gone ("passions,
+organized makes no sense"). The older versions are in git history (commits ac771c6, 515d950 and earlier), so 2B, 2D, 4A, 4G,
+5C, 6K and 8D, which the owner has seen or picked, are exactly what they saw.
 
 Each version has a colour mode: `paper` (Ink on Paper), `ink` (white on Ink) or `red` (white on Pin Red). A slide uses **two**
 of the three brand colours, never all three ("i dont need all 3 colors on every slide, as long as its clear what the colors
 are"); across the deck all three show. The owner can ask for a colour change on any version (`--mode 3G=ink`). A version that
-shows a real picture of the app is marked "real screens" on the pick sheet (1I, 3G, 3H, 3J, 3K, 4C, 4H, 5C, 6H, 7F, 8D, 8G):
-those are also the plan B when the school Wi-Fi blocks the site.
+shows a real picture of the app is marked "real screens" on the pick sheet (1I, 3G, 3H, 3J, 3K, 4C, 4H, 5C, 5I, 6H, 6L, 6M, 7N,
+8D, 8G, 8J): those are also the plan B when the school Wi-Fi blocks the site.
 
-**Where things stand (2026-12-01).** Round 1 picks (Mon 21:13): 1A, 2B, 3C, 4A, 5C, 6C, 8C and 9A, and "for slide 7 say that
-customers have postive feedabck" (so slide 7 has no round 1 pick: all of its versions say it; 7I and 7K use the owner's own
-word "customers", the others say "surveyed" and "testers", because nobody pays yet). Round 2 (Tue morning) added versions and
-the extra How it started slide. Round 3 was sent on Tue evening after the owner's 19:07 and 19:15 messages: the pick sheet
-`Bulletin-slide-pick-sheet-round-3.pdf` (a cover that says what changed; one page for each slide with a box that lists what the
-directions say it has to show; the versions in the draft tagged IN THE DRAFT) and a draft deck `Bulletin-pitch-deck-draft-2.pptx`
-with a PDF copy, built with `--pick 1G,2B,3G,4G,5C,6H,7I,8G`. In it 2B and 5C are the owner's own picks, 1G, 3G, 6H and 8G
-replace 1A, 3C, 6C and 8C, 4G replaces 4A (it labels the four audience types, 4A shows them without the labels) and 7I is Claude's guess for slide 7.
-**Waiting for the owner's answer** ("2E, 7D, 4H", or "keep the draft"). Then: build the final deck with their picks
+**Where things stand (2026-12-01, evening).** Round 1 picks (Mon 21:13): 1A, 2B, 3C, 4A, 5C, 6C, 8C and 9A, and "for slide 7 say
+that customers have postive feedabck". Round 2 (Tue morning) added versions and the extra How it started slide. Round 3 (Tue
+19:07 and 19:15: "each slide has to be the exact format of what is in the directions" and "still give options for every single
+slide") made the deck exactly 8 slides in the order of the directions. **Round 4 (Tue 20:02).** The owner set 1H and 3H (4G
+was not mentioned, so it stays), was unsure between 2B and 2D and asked for pictures of the problem at their school on slide 2,
+asked for a new idea for slide 5, wanted 6K "if there is another image of the homepage or something unique about the
+website" with "some text under some other places like not only in fixes", asked slide 7 to say there were positive reviews
+from an IT professional, an engineer and most of the students who tried it, liked 8D "maybe change the image to another unique
+part of the website", and said "passions, organized makes no sense". Sent that evening: the pick sheet
+`Bulletin-slide-pick-sheet-round-4.pdf` (page 1 says what changed and shows the three slides that are set; one page for each of
+slides 2, 5, 6, 7 and 8, with older versions that nobody asked about left off) and a draft deck `Bulletin-pitch-deck-draft-3.pptx`
+with a PDF copy, built with `--pick 1H,2G,3H,4G,5G,6L,7L,8D` (2G, 5G, 6L and 7L are Claude's guesses; 6L is 6K, the owner's
+pick, with words and the home page; 8D is the owner's pick with a different picture). **Waiting for the owner's answer** (for
+example "2G, 5H, 7M", "keep the draft" or "make 7L ink"). Then: build the final deck with their picks
 (`Bulletin-pitch-deck.pptx` and a PDF copy), make the script document's "On the slide" lines and its Plan B list match the
-picked versions, send both, and update the to-do page (task `pitch-pick`) and the notes in `CLAUDE.md`. The deck is due
-Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
+picked versions, send both, and update the to-do page (task `pitch-pick`) and the notes in `CLAUDE.md`. Also waiting: the
+owner was asked to check with the two outside reviewers (to-do task `pitch-reviewers`) that they are fine with being mentioned,
+and for one real sentence from each; add those sentences to the slide 7 notes and the script document when they come. The deck is
+due Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
 
 ## What each file is
 
@@ -55,16 +67,26 @@ Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
 - `mockups.py` puts a picture into a phone frame or a laptop frame (a soft shadow is part of the picture), so the frames
   look the same in Canva, Google Slides and PowerPoint.
 - `make_deck.py` builds the slides. Each version is a function marked `@variant('2B', 'ink', 'one plain line about it')`
-  (an optional `note=` adds one line to the speaker notes when that version is used; no version uses it today).
+  (an optional `note=` adds one line to the speaker notes when that version is used: 2G to 2I, 5G to 5K, 7L to 7O, 8D and 8J do).
   Everything on a slide is a plain text box, shape or picture, so every word and colour can be changed in Canva. There are no
   charts, groups or SmartArt (Canva turns those into flat pictures or skips them). A plus or equals sign is a drawn shape,
   not a character, so it is not counted as a word. It writes `OUT.versions.json` (id, slide number, colour mode, the plain
   line, and whether it shows real screens) next to the `.pptx`, and a `parts/` folder of pictures it made on the way.
 - `make_picksheet.py` makes the PDF the owner scrolls on a phone to choose: a cover that says what to do and what changed,
-  then one page for each slide (1 to 8) with a box "This slide has to show" that lists what the directions ask, and its
-  versions stacked (a code box, the plain line, the colour name and "real screens"). `--draft 1G,2B,...` marks the versions that
-  are in the draft deck with a red code box and "IN THE DRAFT", and `--tags "1G=replaces your pick 1A;2B=your earlier pick"`
-  adds a few words after that tag.
+  then one page for each slide with a box "This slide has to show" that lists what the directions ask, and its versions stacked
+  (a code box, the plain line, the colour name and "real screens"). `--draft 1H,2G,...` marks the versions that are in the draft
+  deck with a red code box and "IN THE DRAFT", and `--tags "2G=my guess;8D=your pick"` adds a few words after that tag.
+  `--slides 2,5,6,7,8` gives pages only to the slides that still have to be chosen, `--skip 5A,5B` leaves versions off the sheet
+  (they stay in the `.pptx`, so a code from an older sheet still works) and `--locked 1H,3H,4G` shows the versions the owner has
+  already picked small on the cover, with no page. The words on the cover (`CHANGED`) and the "what the directions say"
+  lists (`JOBS`) are written for the current round: update them when you make a new sheet.
+- `make_news_crops.py` cuts the five pictures of the school newsletter (the VHS Student Newsletter, Nov 30 to Dec 4, 2026)
+  that versions 2G, 2H, 2I, 5H and 5K show: the Get Involved paragraph with its sentence about the VHS Orgs spreadsheet, the Focus
+  Factory and Tech Drive flyers, and the Graduation Service Hours banner (40, 60 and 80 hours). It cuts only what is safe to show:
+  no student or staff name, no email address, no QR code and no code. It takes the owner's screenshots (`--orgs`, `--flyers`,
+  `--hours`, `--out`). The pictures are the school's and this repository is public, so they are **never committed**: make them
+  again from the screenshots, and give the folder to the deck with `--news`. A version that uses one stops with a plain message
+  if the folder or a picture is missing, so building every version needs the folder.
 - `notes.json` has the speaker notes (the script lines), one entry for each slide number as text ("1" to "8"). The script
   document ("Bulletin pitch: script framework", a Claude doc the owner reads) has the same lines; keep the two in step by
   hand. The notes never hold the owner's name.
@@ -79,17 +101,19 @@ so they are not kept in the repo. Make them again when you need them (it takes a
 
 ```
 python3 tools/deck/make_shots.py tools/deck/shots
-# every version, to choose from, and the pick sheet (the versions in the draft are tagged)
-python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx
-python3 -I tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx --draft 1G,2B,3G,4G,5C,6H,7I,8G --tags "1G=replaces your pick 1A;2B=your earlier pick;3G=replaces your pick 3C;4G=replaces your pick 4A;5C=your earlier pick;6H=replaces your pick 6C;7I=your words;8G=replaces your pick 8C"
-# the deck itself: only the picked versions, exactly one for each of slides 1 to 8, in order (add --mode 3G=ink to change a colour)
-python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --pick 1G,2B,3G,4G,5C,6H,7I,8G
+# the school newsletter pictures (needs the owner's screenshots; they are not in the repo)
+python3 -I tools/deck/make_news_crops.py --orgs <screenshot> --flyers <screenshot> --hours <screenshot> --out tools/deck/news
+# every version, to choose from, and the pick sheet (round 4: the draft's versions are tagged, the picked slides get no page)
+python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news
+python3 -I tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx --draft 1H,2G,3H,4G,5G,6L,7L,8D --locked 1H,3H,4G --slides 2,5,6,7,8 --skip 2A,2C,2E,2F,5A,5B,5C,5D,5E,5F,6G,6H,6I,6J --tags "2B=you were unsure between this and 2D;2D=you were unsure between this and 2B;2G=my guess;5G=my guess;6K=your pick;6L=my guess: 6K with words and the home page;7L=my guess;8D=your pick"
+# the deck itself: only the picked versions, exactly one for each of slides 1 to 8, in order (add --mode 7L=ink to change a colour)
+python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --pick 1H,2G,3H,4G,5G,6L,7L,8D
 soffice --headless --convert-to pdf --outdir tools/deck/out tools/deck/out/Bulletin-pitch-deck.pptx
 ```
 
-`--shots DIR` says where the pictures are (the default is `tools/deck/shots`). It needs `python-pptx`, Pillow, Playwright
+`--shots DIR` says where the pictures of the app are (the default is `tools/deck/shots`) and `--news DIR` where the newsletter pictures are (the default is `tools/deck/news`). It needs `python-pptx`, Pillow, Playwright
 with Chromium, the Inter font (`/usr/share/fonts/opentype/inter/`), LibreOffice (`soffice`) and `pdftoppm` for the PDF copies
-and the pick sheet. `tools/deck/shots` and `tools/deck/out` are output folders: do not commit them. Deck-only changes do not
+and the pick sheet. `tools/deck/shots`, `tools/deck/news` and `tools/deck/out` are output folders: do not commit them. Deck-only changes do not
 touch `index.html`, so the 14 browser suites do not need to run again.
 
 ## Rules the script checks (keep them)
@@ -97,17 +121,21 @@ touch `index.html`, so the 14 browser suites do not need to run again.
 1. **10 words or fewer on every slide, and two colours at most.** The directions say "No more than 10 words per slide". It is
    a ceiling, not a target ("you dont have to hit all 10 words on every slide"). The script prints the words of each version
    with their count and the brand colours it found, and ends with a loud line if any slide is over or uses all three.
-2. **No name on the deck.** The owner asked to keep his name off the slides. `NO_NAMES` is checked against the slides, the
+2. **No name on the deck.** The owner asked to keep their name off the slides. `NO_NAMES` is checked against the slides, the
    speaker notes, the picture descriptions and the file properties, and the script stops if it finds one. The speaker says
    the name out loud (the notes have a `[your name]` line for it).
-3. **Only made-up people on the pictures.** Never use a photo of a real student or a stock photo of a person.
+3. **Only made-up people on the pictures.** Never use a photo of a real student or a stock photo of a person. The one place
+   where real school material shows is the newsletter crops (`make_news_crops.py`): the school's own flyers and sentences, cut
+   so that no student or staff name, email address, QR code or code is in them, and never committed.
 4. **Numbers come from the repo or from a source the notes name.** `counts()` reads the real totals from `index.html` and
    `data/schools/` and stops if the three original lists change. The slides use **98 clubs** (slide 1's hook: the clubs and
    teams in the app for The Village School). **157 opportunities** (98 school clubs and teams + 31 Houston + 28 online, the
    same number the About us page says) is on no slide now; the notes use it when a judge asks. The whole app holds 214
    entries, which nothing uses. The survey numbers are written by hand: **11 of 16** students struggle to find opportunities (8 yes + 3
    "sometimes"), **12 of 19** say Bulletin would help (plain yeses only; 4 more said maybe, 2 no, 1 blank), **63%** is that
-   12 of 19 rounded, **8 classmates** tested the prototype (`docs/pitch-answers.md`). Two outside numbers: **15.5 million**
+   12 of 19 rounded, **8 classmates** tested the prototype, **4 of 19** mentioned service hours when asked how Bulletin could
+   help (`docs/pitch-answers.md`). The **40, 60 and 80 hours** (classes of 2027 and 2028, 2029, 2030) come from the Graduation
+   Service Hours banner in the VHS Student Newsletter of Nov 30 to Dec 4, 2026. Two outside numbers: **15.5 million**
    US public high school students (NCES Fast Facts, https://nces.ed.gov/fastfacts/display.asp?id=372, public schools only,
    fall 2022) and **95%** of teens 13 to 17 who "have or have access to" a smartphone (Pew Research Center, Teens, Social
    Media and Technology 2024, 1,391 teens, surveyed Sept 18 to Oct 10, 2024), which the slide words as "95% smartphone
@@ -116,8 +144,12 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    most of the 8 testers liked the phone design and the quiz, the top complaint was the quiz length (so it was shortened),
    and 12 of 19 surveyed said Bulletin would help. No percentage, quote, count or logo that cannot be shown is ever put on a
    slide, and the Admin page is never shown with made-up numbers. Slide 8 is an ask for partnerships with local schools, not a
-   deal: no school has agreed, and nobody is asked for money. "Customers" on 7I and 7K means students who tried a free site.
-   There are no QR posters: they are not planned.
+   deal: no school has agreed, and nobody is asked for money; its last line, "More students join.", says what a partnership is for,
+   not a promise of a number. Slide 7 says "Positive reviews" and then who gave them: most classmates (the 8 testers), an IT
+   professional and an engineer (two outside people who looked at the site and said it was good). It names neither person nor
+   an employer, and neither does anything in this repository (it is public). The owner has to ask both for permission and for
+   one real sentence each (to-do task `pitch-reviewers`) before the speaker says more than that. There are no QR posters: they
+   are not planned.
 6. **Canva friendly.** The script ends with a check: no grouped objects, nothing off the slide, every picture has a
    description (alt text).
 7. **Every version answers what its slide asks, and the deck is exactly 8 slides.** `REQUIRE` in `make_deck.py` has, for each

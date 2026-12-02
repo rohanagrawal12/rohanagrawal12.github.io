@@ -20,25 +20,30 @@ slide into the amount I'm supposed to have", and the directions list eight slide
 The directions say "No more than 10 words per slide" and "Keywords (2-3)", so 10 is a ceiling, not a target ("you dont have
 to hit all 10 words on every slide"). No slide carries a name: the speaker says it out loud.
 
-There are SEVERAL VERSIONS of every slide (a code like 3G; 45 in all) so the owner can choose ("give me more options for every
+There are SEVERAL VERSIONS of every slide (a code like 3G; 54 in all) so the owner can choose ("give me more options for every
 single slide", and again on 2026-12-01 after the directions fix: "and still give options for every single slide"). A version
 that fails its slide's item in the directions was taken out of this file on 2026-12-01 (the old versions are in git history, in
 commits ac771c6 and earlier); the codes of the versions that stayed did not change (2C and 8A, 8D to 8F were rewritten to show
-what the directions ask). Each version uses at most two of the three
+what the directions ask). Round 4 (the same night, after the owner's 20:02 message) took out slide 7's older versions ("the numbers
+arent impressive") and added 2G to 2I (real crops of the school newsletter: "im pitching to students from my school"), 5G to 5K,
+6L and 6M (6K with a word under every step and a real picture of the app), 7L to 7O and 8J, and slide 8 lost its "Passions,
+organized." line. Each version uses at most two of the three
 brand colours (Ink, white, Pin Red): its colour mode is 'paper' (Ink on Paper), 'ink' (white on Ink) or 'red' (white on Pin
 Red), and the colour can be swapped on any version (--mode). A version that shows a real picture of the app is marked "real
 screens" on the pick sheet (those also work as the plan B when the school's Wi-Fi blocks the site). Nothing is decoration: no
-ribbons, bars, cards or tinted boxes. Slide 7 says that the feedback was positive, only in words the owner's own notes
-support (no percentage and no quote is invented).
+ribbons, bars, cards or tinted boxes. Slide 7 says that the reviews were positive and from whom (most classmates, an IT
+professional, an engineer), only in words the owner's own notes support (no percentage, quote or name is invented).
 
     python3 tools/deck/make_shots.py tools/deck/shots                              # real pictures of the app (Playwright)
-    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx   # every version, to choose from
-    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --pick 1G,2B,3G,4G,5C,6H,7I,8G
-    # (add --mode 3G=ink,6H=paper to change the colour of a version; --shots DIR says where the pictures are)
+    python3 tools/deck/make_news_crops.py --orgs A.png --flyers B.png --hours C.png --out tools/deck/news   # the school newsletter pictures
+    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news   # every version, to choose from
+    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --pick 1H,2G,3H,4G,5G,6L,7L,8D
+    # (add --mode 7L=ink,6L=paper to change the colour of a version; --shots DIR says where the pictures of the app are; --news DIR
+    #  where the newsletter pictures are: they are the school's, so they are never committed)
 
 Then make the PDF pick sheet and look at it:  python3 tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx
-(add --draft 1G,2B,... to tag the versions that are in the draft deck). The speaker notes come from notes.json (one entry for
-each slide number, "1" to "8"), plus an optional one-line `note=` that a version can add (none does today).
+(add --draft 1H,2G,... to tag the versions that are in the draft deck; --slides, --skip and --locked leave out what is already chosen). The speaker notes come from notes.json (one entry for
+each slide number, "1" to "8"), plus an optional one-line `note=` that a version can add (2G to 2I, 5G to 5K, 7L to 7O, 8D and 8J do).
 Everything on a slide is a plain text box, shape or picture, so every word and colour can be edited in Canva. There are no
 charts or grouped objects (Canva turns those into flat pictures or skips them). The phone and laptop frames are part of
 their pictures (see mockups.py). The script lines are in the speaker notes (NOTES below) and in the script document.
@@ -46,8 +51,8 @@ The script prints the words on every slide, warns when a line of text may not fi
 anywhere in the file, checks that no slide uses all three brand colours, and checks that every version shows what the
 directions ask for on its slide and that a deck made with --pick has exactly eight slides, one for each of slides 1 to 8.
 """
-import argparse, glob, json, os, re, subprocess, sys
-from PIL import ImageFont
+import argparse, glob, json, math, os, re, subprocess, sys
+from PIL import Image, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -62,6 +67,7 @@ import mockups
 ap = argparse.ArgumentParser()
 ap.add_argument('out', help='the .pptx file to write')
 ap.add_argument('--shots', default=os.path.join(HERE, 'shots'), help='the folder made by make_shots.py')
+ap.add_argument('--news', default=os.path.join(HERE, 'news'), help='the folder made by make_news_crops.py (the school newsletter pictures on slides 2 and 5; not in the repository)')
 ap.add_argument('--pick', default='', help='for example 1B,2A,3C,4A,5A,6B,7A,8A: only these versions, in this order')
 ap.add_argument('--mode', default='', help='change the colour of a version, for example 3B=red,6A=ink (paper, ink or red)')
 args = ap.parse_args()
@@ -69,6 +75,7 @@ args = ap.parse_args()
 IMG = os.path.join(HERE, 'img')
 ASSETS = os.path.join(REPO, 'assets')
 SHOTS = args.shots
+NEWS = args.news
 OUT = args.out
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 TMP = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'parts')
@@ -378,6 +385,18 @@ def put(slide, kind, shot, x, y, width, alt, nm, **kw):
     return h
 
 
+def news_pic(slide, pic, x, y, width, alt, nm):
+    """A picture cut out of the school newsletter (make_news_crops.py), in a thin frame. Returns its height in inches."""
+    src = os.path.join(NEWS, pic + '.png')
+    if not os.path.exists(src):
+        raise SystemExit(f'the newsletter picture {src} is missing: run tools/deck/make_news_crops.py first and pass its folder with --news')
+    out = os.path.join(TMP, f'news-{pic}.png')
+    size = mockups.flat(src, out, w=Image.open(src).width)
+    h = width * size[1] / size[0]
+    picture(slide, out, x, y, w=width, h=h, alt=alt, nm=nm)
+    return h
+
+
 PHONE_W_PX = 480 + 2 * 16 + 2 * 67        # width of a phone picture made with screen_w=480 (frame and shadow included)
 
 
@@ -525,6 +544,18 @@ def icon(s, p, kind, x, y):
         rect(s, x, y + 0.5, 0.9, 0.04, fill=c, nm='Icon: row')
         rect(s, x + 0.3, y + 0.05, 0.04, 0.7, fill=c, nm='Icon: column')
         rect(s, x + 0.6, y + 0.05, 0.04, 0.7, fill=c, nm='Icon: column')
+    elif kind == 'laptop':
+        rect(s, x + 0.08, y + 0.08, 0.66, 0.46, fill=None, line=c, line_w=4, radius=0.05, nm='Icon: laptop screen')
+        rect(s, x, y + 0.62, 0.82, 0.09, fill=c, radius=0.04, nm='Icon: laptop base')
+    elif kind == 'gear':
+        # a ring with eight teeth (each tooth is a small bar turned around the middle of the gear)
+        cx, cy = x + 0.43, y + 0.43
+        for k in range(8):
+            a = math.radians(k * 45)
+            t = rect(s, cx + 0.32 * math.sin(a) - 0.07, cy - 0.32 * math.cos(a) - 0.1, 0.14, 0.2, fill=c, nm='Icon: tooth')
+            t.rotation = k * 45
+        oval(s, cx - 0.27, cy - 0.27, 0.54, 0.54, fill=c, nm='Icon: gear')
+        oval(s, cx - 0.12, cy - 0.12, 0.24, 0.24, fill=bg, nm='Icon: gear hole')
     else:
         raise ValueError(kind)
 
@@ -646,6 +677,50 @@ def v2f(s, p):
     rect(s, X0, 3.5, 4.1, 0.1, fill=p.fg, nm='Fraction line')
     text(s, X0, 3.13, 4.6, 3.6, '16', pt, p.soft, spc=-5, wrap=False, nm='Number: 16')
     text(s, 5.75, 2.25, 6.9, 2.8, ['surveyed students', 'struggle to find', 'opportunities.'], 44, p.fg, bold=False, ls=1.1, wrap=False, nm='Problem')
+
+# The owner (2026-12-01): "I think there should be somewhere where you utilize images of the problem happening at my school, because I'm
+# pitching to students from my school". Versions 2G to 2I show real pictures cut from the school's own weekly newsletter (see
+# make_news_crops.py): the Get Involved paragraph that sends a student to "the VHS Orgs spreadsheet" to find a club, and two of the
+# flyers. They add no words: every student in the room has received that newsletter, so they know it when they see it. 2B and 2D (the
+# owner's two favourites) are still there without pictures.
+ORGS_NOTE = ('The school newsletter’s Get Involved section: if you haven’t heard from a club you’re interested in, find its contact '
+             'information in the VHS Orgs spreadsheet and reach out, or stop by a meeting')
+
+
+@variant('2G', 'ink', 'Sixteen students, eleven lit up, next to the newsletter that sends you to a spreadsheet',
+         note='The picture is the school’s own newsletter. The frame is round the sentence that sends a student to the VHS Orgs spreadsheet.')
+def v2g(s, p):
+    pw, y0 = 5.7, 1.2
+    h = news_pic(s, 'news-orgs', X0, y0, pw, ORGS_NOTE, 'Picture: the school newsletter, Get Involved')
+    # a frame round the last paragraph of the picture (the sentence about the spreadsheet); the picture is white, so the frame is Ink
+    rect(s, X0 + 0.006 * pw, y0 + 0.734 * h, 0.988 * pw, 0.239 * h, fill=None, line=p.bg, line_w=4, nm='Highlight: the spreadsheet sentence')
+    x2, w2 = 7.1, 5.33
+    pt, base = big(s, x2, 1.2, w2, '11 of 16', p.fg, nm='Number: 11 of 16')
+    people(s, p, x2, base + 0.25, w2, 1.5, 8, 2, 16, 11, sz=0.66)
+    text(s, x2, base + 0.25 + 1.5 + 0.3, w2, 1.7, ['surveyed students', 'struggle to find', 'opportunities.'], 30, p.soft, bold=False, ls=1.1, wrap=False, nm='Problem')
+
+
+@variant('2H', 'paper', 'The number, all 16 students in a row, and two of the weekly flyers',
+         note='The pictures are two flyers from this week’s school newsletter.')
+def v2h(s, p):
+    lw = 7.9
+    pt, base = big(s, X0, 0.6, lw, '11 of 16', p.fg, nm='Number: 11 of 16')
+    people(s, p, X0, base + 0.3, lw, 1.0, 16, 1, 16, 11, sz=0.75)
+    text(s, X0, base + 0.3 + 1.0 + 0.5, lw, 1.6, ['surveyed students struggle', 'to find opportunities.'], 32, p.fg, bold=False, ls=1.1, wrap=False, nm='Problem')
+    fw = 2.6
+    news_pic(s, 'news-focus', 9.35, 0.6, fw, 'A flyer from the school newsletter: The Focus Factory, a Thursday study event with free pizza', 'Picture: a flyer, The Focus Factory')
+    news_pic(s, 'news-tech', 9.35, 3.85, fw, 'A flyer from the school newsletter: Tech Drive, donate your old tech for one service hour', 'Picture: a flyer, Tech Drive')
+
+
+@variant('2I', 'red', 'The number, and the newsletter’s own sentence about looking in a spreadsheet',
+         note='The strip at the bottom is a sentence from this week’s school newsletter.')
+def v2i(s, p):
+    pt, base = big(s, X0, 0.65, 7.4, '11 of 16', p.fg, nm='Number: 11 of 16')
+    text(s, X0, base + 0.3, 11.5, 1.6, ['surveyed students struggle', 'to find opportunities.'], 38, p.fg, bold=False, ls=1.1, wrap=False, nm='Problem')
+    pw = W - 2 * X0
+    path = os.path.join(NEWS, 'news-orgs-line.png')
+    h = pw * Image.open(path).height / Image.open(path).width if os.path.exists(path) else 0
+    news_pic(s, 'news-orgs-line', X0, H - 0.55 - h, pw, ORGS_NOTE, 'Picture: a sentence from the school newsletter')
 
 
 # ---- Slide 3: the solution: how it works, how it meets the need, and what it is worth to the customer -----------------
@@ -803,6 +878,77 @@ def v5f(s, p):
         text(s, x, 2.4, 3.6, 3.0, b, 170, p.fg, spc=-3, wrap=False, nm=f'Number: {b}')
         text(s, x + 0.04, 5.2, 3.5, 0.6, sm, 32, p.fg, bold=False, wrap=False, nm=f'Detail: {sm}')
 
+# The owner (2026-12-01): "we need a new idea for slide 5". 5A to 5F were all the same idea (the survey number, in six layouts), so 5G to 5K
+# are five different ideas of evidence: the proof in four steps (survey, testers, live), the school's own service hours rule, the live
+# website, and every survey answer on one bar. The directions say evidence is "result of MVP, ... results of surveys, potential
+# customer feedback, etc", and every one of them shows at least one of those.
+@variant('5G', 'ink', 'The proof in four steps: asked, said yes, tested, live',
+         note='19 asked and 12 said yes is the survey (plain yeses only), 8 tested is the classmates who tried the prototype, live is the website.')
+def v5g(s, p):
+    rows = (('19', 'asked'), ('12', 'said yes'), ('8', 'tested'))
+    y0, rh = 0.55, 1.6
+    for i, (n, t) in enumerate(rows):
+        y = y0 + i * rh
+        if i:
+            rect(s, X0, y - 0.05, W - 2 * X0, 0.025, fill=p.dim, nm='Divider')
+        text(s, X0, y, 2.7, rh - 0.1, n, 108, p.fg, spc=-3, align='r', anchor='m', wrap=False, nm=f'Number: {n}')
+        text(s, X0 + 3.15, y, 8.0, rh - 0.1, t, 62, p.soft, bold=False, anchor='m', wrap=False, nm=f'Evidence: {t}')
+    y = y0 + 3 * rh
+    rect(s, X0, y - 0.05, W - 2 * X0, 0.025, fill=p.dim, nm='Divider')
+    icon(s, p, 'check', X0 + 2.7 - 0.8, y + 0.35)
+    text(s, X0 + 3.15, y, 4.0, rh - 0.1, 'Live.', 62, p.fg, anchor='m', wrap=False, nm='Evidence: live')
+    text(s, X0 + 3.15 + measure('Live.', 62) + 0.5, y, 5.0, rh - 0.1, 'yourbulletin.tech', 32, p.soft, bold=False, anchor='m', wrap=False, nm='Web address')
+
+
+@variant('5H', 'paper', 'The school’s own service hours rule, and how many students mentioned it',
+         note='The picture is the banner from this week’s school newsletter. 4 of the 19 students surveyed mentioned service hours when they said how Bulletin could help.')
+def v5h(s, p):
+    pw = W - 2 * X0
+    text(s, X0, 1.1, 11.5, 1.1, 'Service hours are required.', 60, p.fg, spc=-1, wrap=False, nm='Evidence: required')
+    h = news_pic(s, 'news-hours', X0, 2.55, pw, 'The school newsletter’s banner: Graduation Service Hours Requirement, 40 hours for the classes of 2027 and 2028, 60 hours for 2029 and 80 hours for 2030', 'Picture: the service hours banner')
+    text(s, X0, 2.55 + h + 0.65, 11.5, 0.9, '4 of 19 students mentioned them.', 40, p.fg, bold=False, wrap=False, nm='Evidence: 4 of 19')
+
+
+@variant('5I', 'red', 'It’s live: a working website that ranks 157 opportunities',
+         note='The MVP result: a real website, live now, that ranks the 157 opportunities in the school, community and online lists.')
+def v5i(s, p):
+    eyebrow(s, p, 'Evidence')
+    pt, base = big(s, X0, 1.7, 7.6, 'It’s live.', p.fg, nm='Evidence: it is live')
+    text(s, X0, base + 0.4, 7.9, 0.8, f'{LISTINGS} opportunities ranked.', 36, p.fg, bold=False, wrap=False, nm='Evidence: opportunities ranked')
+    text(s, X0, base + 1.25, 7.9, 0.7, 'yourbulletin.tech', 32, p.fg, spc=-0.4, wrap=False, nm='Web address')
+    rising_phone(s, 'phone-matches', 9.25, 1.6, 3.6, 'Bulletin on a phone: top matches, each with a match level out of 10 and why it matched', 'Screenshot: top matches')
+
+
+@variant('5J', 'paper', 'Every answer to the survey as one bar: yes, maybe, no',
+         note='The bar is all 19 answers. The thin box at the end is the one student who left it blank.')
+def v5j(s, p):
+    text(s, X0, 0.95, 11.5, 0.7, 'Could Bulletin help you?', 40, p.soft, bold=False, wrap=False, nm='Survey question')
+    bw, gap, y, h = W - 2 * X0, 0.07, 2.35, 1.6
+    x = X0
+    starts = []
+    for k, n in enumerate((12, 4, 2, 1)):
+        w = bw * n / 19 - gap
+        starts.append(x)
+        if k == 0:
+            rect(s, x, y, w, h, fill=p.fg, nm='Answer: yes (12)')
+        elif k == 1:
+            rect(s, x, y, w, h, fill=None, line=p.fg, line_w=4, nm='Answer: maybe (4)')
+        else:
+            rect(s, x, y, w, h, fill=None, line=p.dim, line_w=3, nm='Answer: ' + ('no (2)' if k == 2 else 'blank (1)'))
+        x += w + gap
+    text(s, starts[0], y + h + 0.3, 5, 1.0, '12 yes', 60, p.fg, spc=-1, wrap=False, nm='Answer label: 12 yes')
+    text(s, starts[1], y + h + 0.3, 2.4, 0.8, '4 maybe', 34, p.fg, wrap=False, nm='Answer label: 4 maybe')
+    text(s, starts[2], y + h + 0.3, 1.5, 0.8, '2 no', 38, p.soft, wrap=False, nm='Answer label: 2 no')
+
+
+@variant('5K', 'ink', 'The service hours rule and how many students mentioned it, in big type',
+         note='40 hours for the classes of 2027 and 2028, 60 for 2029 and 80 for 2030, from this week’s school newsletter. 4 of the 19 students surveyed mentioned service hours.')
+def v5k(s, p):
+    pt, base = big(s, X0, 0.85, 9.2, '40–80', p.fg, nm='Evidence: 40 to 80')
+    text(s, X0, base + 0.3, 11.5, 0.9, 'service hours to graduate.', 44, p.fg, bold=False, wrap=False, nm='Evidence: service hours')
+    rect(s, X0, base + 1.55, 1.2, 0.05, fill=p.fg, nm='Rule')
+    text(s, X0, base + 1.8, 11.5, 0.8, '4 of 19 mentioned them.', 36, p.soft, bold=False, wrap=False, nm='Evidence: 4 of 19')
+
 
 # ---- Slide 6: what you did to develop the idea: the process, and the roadblocks and fails ----------------------------
 @variant('6G', 'ink', 'Four steps on a line, and the three things that got fixed')
@@ -889,139 +1035,199 @@ def v6k(s, p):
                 style_run(r, 24, p.bg, False)
 
 
+# The owner (2026-12-01): "i would like 6k if there is another image of the homepage or something unique about the website, also theres
+# maybe some text under some other places like not only in fixes". 6L and 6M are 6K with a word under every step (Google under Form,
+# Classmates under Feedback, Live under Website, besides the three fixes) and a real picture of the website: the home page on a laptop
+# (6L) or the school search that finds any of 40,497 US schools (6M).
+STEPS = (('Form', ['Google']), ('Feedback', ['Classmates']), ('Fixes', ['Name', 'Quiz', 'Design']), ('Website', ['Live']))
+
+
+def stairs(s, p, x0, colw, gap, h0, dh, title_pt, sub_pt):
+    """Four steps, each one higher than the one before, from the bottom edge of the slide, with a word or two under each name."""
+    for i, (t, subs) in enumerate(STEPS):
+        h = h0 + i * dh
+        sp = rect(s, x0 + i * (colw + gap), H - h, colw, h, fill=p.fg, nm=f'Step {i + 1}: {t}')
+        tf = sp.text_frame
+        tf.word_wrap = False
+        tf.vertical_anchor = MSO_ANCHOR.TOP
+        set_text(tf, [t], title_pt, p.bg, True, 'l', spc=-0.5)
+        tf.margin_left = Inches(0.26)
+        tf.margin_top = Inches(0.28)
+        for line in subs:
+            para = tf.add_paragraph()
+            para.alignment = PP_ALIGN.LEFT
+            para.space_before = Pt(8)
+            r = para.add_run()
+            r.text = line
+            style_run(r, sub_pt, p.bg, False)
+
+
+@variant('6L', 'red', 'Four steps, each one higher, with a word under each, and the real home page')
+def v6l(s, p):
+    # no label at the top: the four steps with a word under each use all ten words
+    stairs(s, p, X0, 2.75, 0.2, 1.9, 1.05, 32, 22)
+    _, pw, ph = device('laptop', 'desktop-home', screen_w=1200)
+    put(s, 'laptop', 'desktop-home', X0, 1.25, (4.4 - 1.25) * pw / ph, 'Bulletin on a laptop: a student’s home page with top matches', 'Screenshot: home, on a laptop', screen_w=1200)
+
+
+@variant('6M', 'red', 'Four steps, each one higher, with a word under each, and the school search')
+def v6m(s, p):
+    # no label at the top: the four steps with a word under each use all ten words
+    stairs(s, p, X0, 2.1, 0.1, 1.9, 1.05, 26, 20)
+    rising_phone(s, 'phone-search', 9.75, 1.55, 3.3, 'Bulletin’s quiz on a phone: typing “east high” in the school box lists matching schools from all over the US', 'Screenshot: the school search')
+
+
 # ---- Slide 7: how you reached out, how people get it, how you talk with them; the feedback is positive ---------------
-# "Positive feedback" is backed by the owner's own notes: 8 classmates tested the prototype and most liked the phone design
-# and the quiz (the top complaint was the length of the quiz, which was shortened), and 12 of 19 surveyed students said
-# Bulletin would help. The slides do not claim more than that: no percentage and no quote.
-@variant('7D', 'paper', 'Positive feedback, and where it came from')
-def v7d(s, p):
-    pt, base = big(s, X0, 1.2, 11.4, 'Positive feedback', p.fg, nm='Positive feedback')
-    text(s, X0, base + 0.45, 11.5, 0.9, 'from 19 surveyed and 8 testers.', 40, p.fg, bold=False, wrap=False, nm='Where it came from')
-    text(s, X0, 6.1, 7, 0.7, 'yourbulletin.tech', 36, p.fg, spc=-0.4, wrap=False, nm='Web address')
-    free_tag(s, p, X0 + measure('yourbulletin.tech', 36) + 0.4, 6.12)
+# The owner (2026-12-01): "the numbers arent impressive for slide 7". They asked for it to say that the reviews were positive: from two
+# outside people, one who works in IT and one who is an engineer, and from most of the classmates who tried it. So the slide says who
+# gave positive reviews and no longer leads with numbers. It says "an IT professional" and "an engineer", not their employers: a company
+# cannot review a website (a person at it did), the owner was not sure about naming an employer, and a school pitch should not name
+# someone's employer without their say (the two people are not named anywhere in this repository, which is public). "Most classmates"
+# is the 8 classmates who tried the prototype (most liked the phone design and the quiz; the top complaint, the length of the quiz, was
+# fixed). No quote and no star rating is shown, because none exists in writing: the owner should ask the two reviewers for one real
+# sentence each and may then quote it.
+@variant('7L', 'paper', 'Positive reviews, and from whom: classmates, an IT professional, an engineer',
+         note='Say who the reviewers are in your own words, and only as much as each one is okay with. Ask each of them for one sentence you can read out.')
+def v7l(s, p):
+    pt, base = big(s, X0, 0.75, 10.8, 'Positive reviews', p.fg, nm='Positive reviews')
+    cols = (('people', 'Most classmates'), ('laptop', 'IT professional'), ('gear', 'Engineer'))
+    gap = 0.25
+    colw = (W - 2 * X0 - 2 * gap) / 3
+    for i, (ic, t) in enumerate(cols):
+        x = X0 + i * (colw + gap)
+        rect(s, x, 3.2, colw, 0.05, fill=p.fg, nm='Rule')
+        icon(s, p, ic, x, 3.65)
+        text(s, x, 4.85, colw, 0.8, t, 28, p.fg, spc=-0.3, wrap=False, nm=f'Reviewer: {t}')
+    text(s, X0, 6.3, 7, 0.6, 'yourbulletin.tech', 30, p.soft, bold=False, spc=-0.3, wrap=False, nm='Web address')
 
-@variant('7E', 'ink', 'Surveyed, tested, positive feedback')
-def v7e(s, p):
-    eyebrow(s, p, 'Outreach')
-    for i, (t, c) in enumerate((('19 surveyed.', p.soft), ('8 tested it.', p.soft), ('Positive feedback.', p.fg))):
-        text(s, X0, 1.45 + i * 1.5, 11.5, 1.3, t, 76, c, spc=-1.2, wrap=False, nm=f'Line: {t}')
-    text(s, X0, 6.3, 6, 0.6, 'yourbulletin.tech', 30, p.soft, bold=False, spc=-0.3, wrap=False, nm='Web address')
-    text(s, X0 + measure('yourbulletin.tech', 30, False) + 0.5, 6.3, 3, 0.6, 'Free', 30, p.fg, wrap=False, nm='Free')
 
-@variant('7F', 'red', 'Positive feedback and the real School page')
-def v7f(s, p):
-    eyebrow(s, p, 'Outreach')
-    text(s, X0, 1.6, 5.6, 2.8, ['Positive', 'feedback.'], 66, p.fg, spc=-1.2, ls=1.0, wrap=False, nm='Positive feedback')
-    text(s, X0, 4.1, 5.6, 0.8, '19 surveyed. 8 tested.', 30, p.fg, bold=False, wrap=False, nm='Where it came from')
-    text(s, X0, 5.3, 5.6, 0.7, 'yourbulletin.tech', 32, p.fg, spc=-0.4, wrap=False, nm='Web address')
-    text(s, X0, 5.95, 5.6, 0.7, 'Free.', 32, p.fg, bold=False, wrap=False, nm='Free')
-    put(s, 'laptop', 'desktop-school', 6.5, 1.85, 6.45, 'Bulletin on a laptop: the clubs at The Village School, with the newsletter’s flyers on top', 'Screenshot: the School page, on a laptop', screen_w=1200)
+@variant('7M', 'ink', 'Positive reviews, then a check mark for each one who gave one',
+         note='Say who the reviewers are in your own words, and only as much as each one is okay with. Ask each of them for one sentence you can read out.')
+def v7m(s, p):
+    text(s, X0, 0.75, 11.5, 1.2, 'Positive reviews:', 64, p.fg, spc=-1, wrap=False, nm='Positive reviews')
+    for i, t in enumerate(('Most classmates', 'An IT professional', 'An engineer')):
+        y = 2.3 + i * 1.3
+        icon(s, p, 'check', X0, y + 0.12)
+        text(s, X0 + 1.25, y, 10, 1.05, t, 54, p.fg, spc=-0.8, anchor='m', wrap=False, nm=f'Reviewer: {t}')
+    text(s, X0, 6.35, 7, 0.6, 'yourbulletin.tech', 30, p.soft, bold=False, spc=-0.3, wrap=False, nm='Web address')
 
-@variant('7I', 'ink', 'Your words: customers have positive feedback, and where to get it')
-def v7i(s, p):
-    lines = ['Customers have', 'positive feedback.']
-    pt = min(92, min(fit_pt(l, 11.5) for l in lines))
-    text(s, X0, 1.0, 11.5, 3.4, lines, pt, p.fg, spc=-0.02 * pt, ls=1.02, wrap=False, nm='Customers have positive feedback')
-    y2 = 1.0 + 2 * pt / 72 * 1.1 + 0.5
-    text(s, X0, y2, 9, 0.7, '19 surveyed. 8 tested it.', 36, p.soft, bold=False, wrap=False, nm='Where it came from')
-    text(s, X0, 6.25, 7, 0.7, 'yourbulletin.tech', 30, p.fg, spc=-0.3, wrap=False, nm='Web address')
 
-@variant('7J', 'paper', 'Three answers with icons: who you asked, where to get it, what they said')
-def v7j(s, p):
-    eyebrow(s, p, 'Outreach')
-    cols = (('clipboard', ['19 surveyed', '8 tested'], 3.5), ('phone', ['yourbulletin.tech', 'Free'], 5.0), ('bubble', ['Positive', 'feedback'], 3.0))
+@variant('7N', 'red', 'Positive reviews, who gave them, and the live site on a phone',
+         note='Say who the reviewers are in your own words, and only as much as each one is okay with. Ask each of them for one sentence you can read out.')
+def v7n(s, p):
+    text(s, X0, 1.3, 8.2, 1.2, 'Positive reviews', 60, p.fg, spc=-1, wrap=False, nm='Positive reviews')
+    text(s, X0, 2.75, 8.2, 2.4, ['Most classmates', 'An IT professional', 'An engineer'], 36, p.fg, bold=False, ls=1.2, wrap=False, nm='Reviewers')
+    text(s, X0, 5.35, 8.2, 0.7, 'yourbulletin.tech', 32, p.fg, spc=-0.4, wrap=False, nm='Web address')
+    rising_phone(s, 'phone-landing', 9.25, 1.6, 3.6, 'Bulletin’s front page on a phone: Find your thing, take the quiz, free for students', 'Screenshot: the front page')
+
+
+@variant('7O', 'ink', 'Positive reviews, with the three who gave them as tags',
+         note='Say who the reviewers are in your own words, and only as much as each one is okay with. Ask each of them for one sentence you can read out.')
+def v7o(s, p):
+    lines = ['Positive', 'reviews.']
+    pt = min(120, min(fit_pt(l, 7.5) for l in lines))
+    text(s, X0, 0.8, 11.5, 3.6, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Positive reviews')
     x = X0
-    for ic, lines, cw in cols:
-        rect(s, x, 2.4, cw - 0.25, 0.05, fill=p.fg, nm='Rule')
-        icon(s, p, ic, x, 2.9)
-        text(s, x, 4.15, cw - 0.2, 1.8, lines, 34, p.fg, spc=-0.4, ls=1.15, wrap=False, nm=f'Answer: {" ".join(lines)}')
-        x += cw
-
-@variant('7K', 'red', 'Customers have positive feedback, and the steps that led to it')
-def v7k(s, p):
-    lines = ['Customers have', 'positive feedback.']
-    pt = min(70, min(fit_pt(l, 11.3) for l in lines))
-    text(s, X0, 0.9, 11.6, 2.6, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Customers have positive feedback')
-    sz, y = 30, 4.75
-    x = X0
-    for i, t in enumerate(('19 surveyed', '8 tested', 'yourbulletin.tech')):
-        w = measure(t, sz)
-        text(s, x, y, w + 0.2, 0.7, t, sz, p.fg, spc=-0.3, wrap=False, nm=f'Step: {t}')
-        x += w + 0.3
-        if i < 2:
-            arrow(s, x, y + 0.27, 0.7, 0.36, p.fg)
-            x += 1.0
+    for t in ('Most classmates', 'IT professional', 'Engineer'):
+        x += chip(s, x, 5.1, t, 26, p.fg, h=0.68, pad=0.3) + 0.25
+    text(s, X0, 6.35, 7, 0.6, 'yourbulletin.tech', 30, p.soft, bold=False, spc=-0.3, wrap=False, nm='Web address')
 
 
 # ---- Slide 8: the ask: what you need, why you need it, and what it will accomplish ---------------------------------
-# The directions: "The Ask = what you need + why you need it + what it will accomplish". Every version says all three in ten
-# words or fewer: "Partner with local schools, including Village." (what you need), "Reach students." (why) and "Passions,
-# organized." (what it will accomplish). The ask is a partnership, not money: nobody pays for Bulletin, so the notes say that.
+# The directions: "The Ask = what you need + why you need it + what it will accomplish". Every version says all three in ten words or
+# fewer: "Partner with schools, including Village." (what you need), "Reach students." (why) and "More students join." (what it will
+# accomplish). The owner (2026-12-01): "Bro passions, organized makes no sense", so the old last line went; "More students join." is a
+# whole sentence, and it echoes the third step on slide 3 (Answer. Match. Join.). To keep the whole ask inside ten words the word
+# "local" had to go from the first line (the notes still say local schools). The ask is a partnership, not money: nobody pays for
+# Bulletin, so the notes say that.
+ASK_NEED = ['Partner with', 'schools,', 'including Village.']       # what you need (5 words)
+ASK_WHY = 'Reach students.'                                         # why you need it (2 words)
+ASK_RESULT = 'More students join.'                                  # what it will accomplish (3 words)
+OTHER_SCHOOL = 'Bulletin on a phone: a school that has no club list in Bulletin yet, with a button to search Google for its clubs'
+VILLAGE_SCHOOL = 'Bulletin on a phone: the clubs at The Village School, with the school newsletter’s flyers on top'
+
+
 @variant('8A', 'ink', 'The ask in big type, then why and what it will do')
 def v8a(s, p):
-    text(s, X0, 1.1, 11.5, 3.6, ['Partner with', 'local schools,', 'including Village.'], 72, p.fg, spc=-1.5, ls=1.0, wrap=False, nm='Ask: what you need')
-    text(s, X0, 5.2, 9, 1.4, ['Reach students.', 'Passions, organized.'], 34, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
+    text(s, X0, 1.1, 11.5, 3.6, ASK_NEED, 72, p.fg, spc=-1.5, ls=1.0, wrap=False, nm='Ask: what you need')
+    text(s, X0, 5.2, 9, 1.4, [ASK_WHY, ASK_RESULT], 34, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
 
-@variant('8D', 'paper', 'The ask, why, what it will do, and the real School page')
+
+@variant('8D', 'paper', 'The ask, why, what it will do, and a school that has no club list yet',
+         note='The picture is what a student at a school without a partner sees today: Bulletin has no club list for it yet. A partnership fills that in.')
 def v8d(s, p):
-    lines = ['Partner with', 'local schools,', 'including Village.']
-    pt = min(46, min(fit_pt(l, 5.5) for l in lines))
-    text(s, X0, 1.35, 5.7, 3.6, lines, pt, p.fg, spc=-0.02 * pt, ls=1.1, wrap=False, nm='Ask: what you need')
-    text(s, X0, 4.7, 5.5, 1.3, ['Reach students.', 'Passions, organized.'], 28, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
-    put(s, 'laptop', 'desktop-school', 6.55, 1.75, 6.4, 'Bulletin on a laptop: the clubs at The Village School, with the newsletter’s flyers on top', 'Screenshot: the School page, on a laptop', screen_w=1200)
+    pt = min(46, min(fit_pt(l, 5.5) for l in ASK_NEED))
+    text(s, X0, 1.35, 5.7, 3.6, ASK_NEED, pt, p.fg, spc=-0.02 * pt, ls=1.1, wrap=False, nm='Ask: what you need')
+    text(s, X0, 4.7, 5.5, 1.3, [ASK_WHY, ASK_RESULT], 28, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
+    rising_phone(s, 'phone-other-school', 8.4, 1.3, 4.2, OTHER_SCHOOL, 'Screenshot: a school with no club list yet')
 
-@variant('8E', 'ink', 'Local schools plus Bulletin equals passions, organized')
+
+@variant('8J', 'paper', 'The ask, and two phones: a school with no club list yet, and The Village School with its list',
+         note='Left: a school without a partner (no club list yet). Right: The Village School, with every club and the newsletter’s flyers.')
+def v8j(s, p):
+    pt = min(44, min(fit_pt(l, 4.7) for l in ASK_NEED))
+    text(s, X0, 1.35, 4.9, 3.4, ASK_NEED, pt, p.fg, spc=-0.02 * pt, ls=1.1, wrap=False, nm='Ask: what you need')
+    text(s, X0, 4.55, 4.9, 1.3, [ASK_WHY, ASK_RESULT], 26, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
+    rising_phone(s, 'phone-other-school', 5.75, 2.3, 3.7, OTHER_SCHOOL, 'Screenshot: a school with no club list yet')
+    rising_phone(s, 'phone-school', 9.3, 1.3, 3.7, VILLAGE_SCHOOL, 'Screenshot: The Village School clubs')
+
+
+@variant('8E', 'ink', 'Schools plus Bulletin equals more students join')
 def v8e(s, p):
     pt = 56
-    w1, w2 = measure('Local schools', pt), measure('Bulletin', pt)
+    w1, w2 = measure('Schools', pt), measure('Bulletin', pt)
     em = pt / 72
     y1, y2 = 1.2, 3.2
-    text(s, X0, y1, w1 + 0.2, 1.1, 'Local schools', pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Local schools')
+    text(s, X0, y1, w1 + 0.2, 1.1, 'Schools', pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Schools')
     plus_sign(s, X0 + w1 + 0.65, y1 + 0.55 * em + 0.05, 0.62, p.fg)
     text(s, X0 + w1 + 1.3, y1, w2 + 0.2, 1.1, 'Bulletin', pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Bulletin')
     equals_sign(s, X0 + 0.4, y2 + 0.55 * em + 0.05, 0.62, p.fg)
-    text(s, X0 + 1.2, y2, 9.5, 1.1, 'Passions, organized.', pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Result')
-    text(s, X0, 5.35, 8, 1.4, ['Reach students.', 'Starting with Village.'], 30, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and start')
+    text(s, X0 + 1.2, y2, 10.5, 1.1, ASK_RESULT, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Result')
+    text(s, X0, 5.35, 8, 1.4, [ASK_WHY, 'Starting with Village.'], 30, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and start')
+
 
 @variant('8F', 'red', 'The ask, with why and what it will do as two tags')
 def v8f(s, p):
-    lines = ['Partner with', 'local schools,', 'including Village.']
-    pt = min(66, min(fit_pt(l, 11.0) for l in lines))
-    text(s, X0, 1.0, 11.6, 3.7, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Ask: what you need')
+    pt = min(66, min(fit_pt(l, 11.0) for l in ASK_NEED))
+    text(s, X0, 1.0, 11.6, 3.7, ASK_NEED, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Ask: what you need')
     x = X0
-    for t in ('Reach students.', 'Passions, organized.'):
+    for t in (ASK_WHY, ASK_RESULT):
         x += chip(s, x, 5.35, t, 30, p.fg) + 0.3
+
 
 @variant('8G', 'red', 'The ask, why, what it will do, and the real app')
 def v8g(s, p):
-    text(s, X0, 1.3, 8.2, 3.3, ['Partner with', 'local schools,', 'including Village.'], 54, p.fg, spc=-1, ls=1.05, wrap=False, nm='Ask: what you need')
-    text(s, X0, 4.85, 8.2, 1.4, ['Reach students.', 'Passions, organized.'], 34, p.fg, bold=False, ls=1.2, wrap=False, nm='Why and result')
-    rising_phone(s, 'phone-school', 9.25, 1.6, 3.6, 'Bulletin on a phone: the clubs at The Village School, with the school newsletter’s flyers on top', 'Screenshot: school clubs')
+    text(s, X0, 1.3, 8.2, 3.3, ASK_NEED, 54, p.fg, spc=-1, ls=1.05, wrap=False, nm='Ask: what you need')
+    text(s, X0, 4.85, 8.2, 1.4, [ASK_WHY, ASK_RESULT], 34, p.fg, bold=False, ls=1.2, wrap=False, nm='Why and result')
+    rising_phone(s, 'phone-school', 9.25, 1.6, 3.6, VILLAGE_SCHOOL, 'Screenshot: school clubs')
+
 
 @variant('8H', 'paper', 'What you need, why, and what it will do, with icons and arrows')
 def v8h(s, p):
     eyebrow(s, p, 'The ask')
-    cols = (('school', ['School', 'partners']), ('people', ['Reach', 'students']), ('check', ['Passions,', 'organized']))
+    cols = (('school', ['School', 'partners']), ('people', ['Reach', 'students']), ('check', ['More', 'students', 'join']))
     colw, gap = 3.2, 0.97
     for i, (ic, lines) in enumerate(cols):
         x = X0 + i * (colw + gap)
         icon(s, p, ic, x, 2.15)
-        text(s, x, 3.45, colw, 2.0, lines, 48, p.fg, spc=-0.8, ls=1.05, wrap=False, nm=f'Ask: {" ".join(lines)}')
+        text(s, x, 3.45, colw, 2.6, lines, 48, p.fg, spc=-0.8, ls=1.05, wrap=False, nm=f'Ask: {" ".join(lines)}')
         if i < 2:
-            # an arrow in the middle of the space between this column's words and the next column, level with the two lines
+            # an arrow in the middle of the space between this column's words and the next column, level with the first two lines
             end = x + max(measure(w, 48) for w in lines)
             nxt = X0 + (i + 1) * (colw + gap)
             arrow(s, (end + nxt) / 2 - 0.3, 4.3, 0.6, 0.34, p.fg)
 
+
 @variant('8I', 'ink', 'Need, why, result: the ask in three lines')
 def v8i(s, p):
-    rows = (('Need', 'Local schools'), ('Why', 'Reach students'), ('Result', 'Passions, organized'))
+    rows = (('Need', 'Local schools'), ('Why', 'Reach students'), ('Result', 'More students join'))
     for i, (lab, val) in enumerate(rows):
         y = 1.0 + i * 2.05
         if i:
             rect(s, X0, y - 0.3, W - 2 * X0, 0.025, fill=p.dim, nm='Divider')
         text(s, X0, y + 0.5, 2.6, 0.5, lab.upper(), 22, p.soft, spc=3, wrap=False, nm=f'Label: {lab}')
-        text(s, X0 + 2.6, y, 9.0, 1.4, val, 66, p.fg, spc=-1.2, wrap=False, nm=f'Ask: {val}')
+        pt = min(66, fit_pt(val, 8.8))
+        text(s, X0 + 2.6, y, 9.0, 1.4, val, pt, p.fg, spc=-0.02 * pt, wrap=False, nm=f'Ask: {val}')
 
 
 # ---- the speaker notes (the script lines for each slide; the script document has the same lines) ------------------
@@ -1048,17 +1254,17 @@ REQUIRE = {
     4: [('demographic', 'high schoolers|ages 13|demographic'), ('geographic', 'houston'), ('psychographic', 'curious'),
         ('behavioral', 'phone')],
     # slide 5: "Evidence of demand/viability? (result of MVP, ... results of surveys, potential customer feedback, etc)"
-    5: [('a survey result', '12')],
+    5: [('a result: the survey, the live product or feedback', '12|4 of 19|live|positive')],
     # slide 6: "What have you done to develop your idea? ... Walk us through your process. Any roadblocks, fails?"
     6: [('the process: the form', 'form'), ('the process: the website', 'website'), ('a roadblock: the name', 'name'),
         ('a roadblock: the quiz', 'quiz'), ('a roadblock: the design', 'design')],
     # slide 7: "How have you reached out to potential customers? How have you made your product ... available ...? How have you
-    # communicated with your customers?" (and the owner's wish: say that the customers' feedback is positive)
-    7: [('who you reached out to', 'surveyed'), ('who tested it', 'tester|tested'), ('how people get it', 'yourbulletin.tech'),
-        ('the feedback is positive', 'positive')],
+    # communicated with your customers?" (and the owner's wish, 2026-12-01: positive reviews from students, an IT professional and an engineer)
+    7: [('who you reached out to: students', 'classmates|students'), ('who reviewed it: an IT professional', 'it professional'),
+        ('who reviewed it: an engineer', 'engineer'), ('how people get it', 'yourbulletin.tech'), ('the feedback is positive', 'positive')],
     # slide 8: "The Ask": what you need + why you need it + what it will accomplish (all three are on every version)
     8: [('what you need: schools', 'school'), ('why you need it: reach students', 'reach students'),
-        ('what it will accomplish: passions, organized', 'passions, organized|passions,')],
+        ('what it will accomplish: more students join', 'more students join')],
 }
 
 # ----------------------------------------------------------------------------------------------------------------

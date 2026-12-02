@@ -4,20 +4,25 @@ Makes the PICK SHEET: one PDF to scroll through on a phone and choose from.
 The owner asked for several versions of each slide so they can decide which are best ("give me more options for every single
 slide"), and on 2026-12-01 asked for each slide to match the class directions exactly ("each slide [has to be the] exact format
 of what is in the directions, it has to answer what the thing asks"). This takes the file made by `make_deck.py` (and the
-.versions.json next to it) and makes a PDF: a cover page that says what to do and what changed, then one page for each of the
-eight slides. A slide's page starts with what the directions say that slide has to show, then stacks its versions, each one
-labelled with its code (2B, 3G) and one plain line about it. The owner answers with the codes, like "1G, 2B, 3G".
+.versions.json next to it) and makes a PDF: a cover page that says what to do and what changed, then one page for each slide
+that still has to be chosen. A slide's page starts with what the directions say that slide has to show, then stacks its
+versions, each one labelled with its code (2B, 3G) and one plain line about it. The owner answers with the codes, like
+"2G, 5G, 7L".
 
-    python3 tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --shots tools/deck/shots
+    python3 tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --shots tools/deck/shots --news tools/deck/news
     python3 tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx \\
-        --draft 1G,2B,3G,4G,5C,6H,7I,8G \\
-        --tags "1G=replaces your pick 1A;2B=your earlier pick;3G=replaces your pick 3C;4A=your earlier pick;5C=your earlier pick"
+        --draft 1H,2G,3H,4G,5G,6L,7L,8D --locked 1H,3H,4G --slides 2,5,6,7,8 \\
+        --skip 5A,5B,5C,5D,5E,5F,6G,6H,6I,6J,2A,2C,2E,2F \\
+        --tags "2B=your earlier pick;2D=your pick;6K=your pick;8D=your pick"
 
 It writes <name>-pick-sheet.pdf next to the .pptx (and the pages as pictures in a folder called pick-sheet-pages, to look at).
 --draft names the versions that are in the draft deck: they get a red code box and an "IN THE DRAFT" tag. --tags adds a few
-words after that tag for a version ("code=words", separated by semicolons: where the version came from). A version that shows
-a real picture of the app says "real screens" next to its colours. It needs LibreOffice (soffice) and pdftoppm, the same as
-the deck's own checks. Nothing here goes on a slide: the pick sheet is only for choosing.
+words after that tag for a version ("code=words", separated by semicolons: where the version came from). --slides gives the
+slide numbers that get a page (the default is all eight); --skip names versions that are left off the sheet (they stay in the
+.pptx, so a code from an older sheet still works); --locked names versions the owner has already picked: they are shown
+small on the cover under "set" and get no page. A version that shows a real picture of the app says "real screens" next to
+its colours. It needs LibreOffice (soffice) and pdftoppm, the same as the deck's own checks. Nothing here goes on a slide:
+the pick sheet is only for choosing.
 """
 import argparse, json, os, shutil, subprocess
 from PIL import Image, ImageDraw, ImageFont
@@ -26,12 +31,18 @@ ap = argparse.ArgumentParser()
 ap.add_argument('pptx', help='the .pptx made by make_deck.py (with its .versions.json next to it)')
 ap.add_argument('--draft', default='', help='the versions that are in the draft deck, for example 1G,2B,3G: tagged IN THE DRAFT')
 ap.add_argument('--tags', default='', help='a few words after the tag, "1G=replaces your pick 1A;2B=your earlier pick"')
+ap.add_argument('--slides', default='', help='the slide numbers that get a page, for example 2,5,6,7,8 (default: all eight)')
+ap.add_argument('--skip', default='', help='versions left off the sheet (they stay in the .pptx), for example 5A,5B')
+ap.add_argument('--locked', default='', help='versions the owner has already picked: shown small on the cover, no page, for example 1H,3H,4G')
 args = ap.parse_args()
 PPTX = os.path.abspath(args.pptx)
 OUTDIR = os.path.dirname(PPTX)
 STEM = os.path.splitext(os.path.basename(PPTX))[0]
 VERSIONS = json.load(open(os.path.splitext(PPTX)[0] + '.versions.json', encoding='utf-8'))
 DRAFT = [x.strip().upper() for x in args.draft.split(',') if x.strip()]
+SLIDES = [int(x) for x in args.slides.split(',') if x.strip()] or list(range(1, 9))
+SKIP = [x.strip().upper() for x in args.skip.split(',') if x.strip()]
+LOCKED = [x.strip().upper() for x in args.locked.split(',') if x.strip()]
 TAGS = dict((x.split('=')[0].strip().upper(), x.split('=', 1)[1].strip()) for x in args.tags.split(';') if '=' in x)
 WORK = os.path.join(OUTDIR, 'pick-sheet-pages')
 shutil.rmtree(WORK, ignore_errors=True)
@@ -44,8 +55,8 @@ subprocess.run(['pdftoppm', '-r', '168', '-png', os.path.join(WORK, STEM + '.pdf
 os.remove(os.path.join(WORK, STEM + '.pdf'))
 shots = sorted(f for f in os.listdir(WORK) if f.startswith('slide') and f.endswith('.png'))
 assert len(shots) == len(VERSIONS), f'{len(shots)} pictures but {len(VERSIONS)} versions'
-for vid in DRAFT:
-    assert any(v['id'] == vid for v in VERSIONS), f'the draft names {vid}, which is not in the file'
+for vid in DRAFT + SKIP + LOCKED:
+    assert any(v['id'] == vid for v in VERSIONS), f'{vid} is named but is not in the file'
 
 # ---- 2. the look of the sheet: plain, big type, readable on a phone ---------------------------------------------------
 PW, M = 1120, 44                       # page width and side margin, in pixels
@@ -78,17 +89,20 @@ def wrap(d, text, f, width):
 JOBS = {
     1: ('Business name', ['Your business name and your logo', 'A hook that grabs attention', 'Your why: Convenience, Community, Future'],
         'You say your name and introduce yourself out loud: your name is not on any slide.'),
-    2: ('The problem', ['The problem you found', 'How you know it is real: the survey'], ''),
+    2: ('The problem', ['The problem you found', 'How you know it is real: the survey'],
+        '2G, 2H and 2I use pictures from your school’s own newsletter (no names, emails or QR codes).'),
     3: ('The solution', ['How Bulletin works', 'How it meets the need', 'What it is worth to a student'], ''),
     4: ('Who it is for', ['Demographic: who they are', 'Geographic: where they are', 'Psychographic: what they care about',
                           'Behavioral: what they do'],
         '4D, 4G and 4H name the four types. 4A and 4C show the four facts without the names, so you would say the names out loud.'),
-    5: ('Evidence', ['Proof that people want it: your survey results'], ''),
-    6: ('The process', ['What you did to build it, step by step', 'The roadblocks and fails, and what you changed'], ''),
-    7: ('Reaching people', ['How you reached out: the survey and the testers', 'How people get it: the website',
-                            'How you hear from them: their feedback', 'Your words: customers have positive feedback'],
-        'Customers here means students who tried a free site: nobody pays yet.'),
-    8: ('The ask', ['What you need', 'Why you need it', 'What it will accomplish'],
+    5: ('Evidence', ['Proof that people want it: the results of your survey, your testers or your live website'],
+        'Real numbers: 19 students answered, 12 said yes (4 more said maybe, 2 no, 1 left it blank), 8 classmates tested it, and 4 of the 19 mentioned service hours. 40 to 80 hours is from the school newsletter.'),
+    6: ('The process', ['What you did to build it, step by step', 'The roadblocks and fails, and what you changed'],
+        '6K is your pick. 6L and 6M put a word under every step and show a real picture of the website.'),
+    7: ('Reaching people', ['Who you reached out to: your classmates', 'Who reviewed it: an IT professional and an engineer',
+                            'How people get it: the website', 'The feedback is positive'],
+        'The reviewers are described as “an IT professional” and “an engineer”, not by their employer. Nobody pays yet.'),
+    8: ('The ask', ['What you need: schools', 'Why you need it: to reach students', 'What it will accomplish: more students join'],
         'Every version says all three. The closing lines (“and then finish your presentation”) are in the notes.'),
 }
 MODE_NAME = {'paper': 'Paper and Ink', 'ink': 'Ink and white', 'red': 'Pin Red and white'}
@@ -134,40 +148,71 @@ def colors_block(d, y):
     y += sw + 80
     return paragraphs(d, y, ['No slide uses all three. Each uses two, so nothing is crowded.',
                              'Across the deck you see all three, so the brand is clear.',
-                             'Want a color changed? Say so, like: make 3G ink.',
+                             'Want a color changed? Say so, like: make 7L ink.',
                              'Versions that say “real screens” show the real app.'])
 
 
 # ---- 3. the cover -----------------------------------------------------------------------------------------------------
+# What changed since the last sheet. This is the only part of the sheet that is written for one round: change it each round.
+# (Round 4, Tue 2026-12-01 20:02 Central: the owner picked 1H and 3H, said "idk between 2D and 2b" and asked for pictures of the
+# problem at their school, a new idea for slide 5, a word under more steps on 6K and a picture of the website, positive reviews on
+# slide 7 and a new last line on 8D.)
+CHANGED = [
+    'Slide 2: 2B and 2D are still here. 2G, 2H and 2I are new: each shows a real picture from your school’s newsletter, so students at your school see the problem they know.',
+    'Slide 5: five new ideas, 5G to 5K (asked, said yes, tested, live; the service hours rule; the live website; the survey as one bar). The old survey-number versions are not on this sheet.',
+    'Slide 6: 6K is here. 6L and 6M are 6K with a word under every step and a real picture of the website.',
+    'Slide 7: all new. It says you got positive reviews from most of the classmates who tried it, an IT professional and an engineer. No small numbers.',
+    'Slide 8: 8D is here with a different picture of the website, and 8J has two. The last line is now “More students join.”',
+]
+
+
 def cover():
-    pg = new_page(3600)
+    pg = new_page(4600)
     d = ImageDraw.Draw(pg)
     y = 70
     d.text((M, y), 'PITCH DECK  ·  EXACTLY 8 SLIDES', font=font(26, True), fill=RED)
     y += 56
-    for ln in ['Pick one version', 'of each slide.']:
+    many = len(SLIDES)
+    for ln in ['Pick one version', 'of each slide.' if many == 8 else f'of {many} slides.']:
         d.text((M, y), ln, font=font(84, True), fill=INK)
         y += 96
     y += 30
-    y = steps_block(d, y, [
-        ('1', 'The deck has 8 slides, in the same order as the class directions. Each page says what its slide has to show, and every version on it shows all of that.'),
-        ('2', 'Every slide still has several versions to choose from.'),
-        ('3', 'Send me your picks like this:')])
+    steps = []
+    if LOCKED:
+        steps.append(('1', 'Set already: ' + ', '.join(LOCKED) + '. You can see them just below the picks box.'))
+    steps.append((str(len(steps) + 1), 'Slides ' + ', '.join(str(n) for n in SLIDES[:-1]) + ' and ' + str(SLIDES[-1]) + ' have versions to choose from. '
+                  'Each page says what its slide has to show, and every version shows all of it.'))
+    steps.append((str(len(steps) + 1), 'Send me your picks like this:'))
+    y = steps_block(d, y, steps)
     d.rectangle((M, y, PW - M, y + 112), outline=INK, width=3)
-    d.text((M + 28, y + 56), ', '.join(DRAFT) if DRAFT else '1G  2B  3G  4G  5C  6H  7I  8G', font=font(40, True), fill=INK, anchor='lm')
+    d.text((M + 28, y + 56), ', '.join(DRAFT) if DRAFT else '1H  2G  3H  4G  5G  6L  7L  8D', font=font(40, True), fill=INK, anchor='lm')
     y += 112 + 40
-    y = paragraphs(d, y, ['That is the draft I made. Change only the slides you want: anything you don’t mention stays as it is.'], 30, GRAY)
+    y = paragraphs(d, y, ['That is the draft I made, with the slides you already picked in it. Change only the slides you want: anything you don’t mention stays as it is.'], 30, GRAY)
     y += 14
+    if LOCKED:
+        d.line((M, y, PW - M, y), fill=FOG, width=3)
+        y += 44
+        d.text((M, y), 'SET ALREADY', font=font(24, True), fill=GRAY)
+        y += 50
+        gap = 24
+        tw = (SW - gap * (len(LOCKED) - 1)) // len(LOCKED)
+        th = round(tw * 9 / 16)
+        for k, vid in enumerate(LOCKED):
+            i = next(j for j, v in enumerate(VERSIONS) if v['id'] == vid)
+            x = M + k * (tw + gap)
+            d.rectangle((x, y, x + 74, y + 40), fill=INK)
+            d.text((x + 37, y + 21), vid, font=font(26, True), fill=WHITE, anchor='mm')
+            im = Image.open(os.path.join(WORK, shots[i])).convert('RGB').resize((tw, th), Image.LANCZOS)
+            pg.paste(im, (x, y + 52))
+            d.rectangle((x - 1, y + 51, x + tw, y + 52 + th), outline=FOG, width=2)
+        y += 52 + th + 36
+        y = paragraphs(d, y, ['Want one of these changed? Just say so: the other versions are still there.'], 28, GRAY)
+        y += 14
     d.line((M, y, PW - M, y), fill=FOG, width=3)
     y += 44
     d.text((M, y), 'WHAT CHANGED', font=font(24, True), fill=GRAY)
     y += 50
-    y = paragraphs(d, y, [
-        'Your why (Convenience, Community, Future) is now part of slide 1, because the directions say slide 1 should include it. The extra How it started slide is gone.',
-        'The Thank you slide is gone too. That makes exactly 8. Your closing lines are in the slide 8 notes.',
-        'Slide 8 now says all three parts of the ask: what you need, why, and what it will do.',
-        'Your earlier picks 2B and 5C are unchanged. 1A, 3C, 6C and 8C left out something the directions ask for, so 1G, 3G, 6H and 8G replace them with the same look. 4A is still there, and 4G is the same idea with the four type names shown.',
-        'Slide 7 says customers have positive feedback, in your words.'])
+    y = paragraphs(d, y, CHANGED)
     y += 6
     y = colors_block(d, y)
     y += 20
@@ -178,7 +223,7 @@ def cover():
 
 # ---- 4. one page for each slide number --------------------------------------------------------------------------------
 def page_for(n):
-    items = [(i, v) for i, v in enumerate(VERSIONS) if v['n'] == n]
+    items = [(i, v) for i, v in enumerate(VERSIONS) if v['n'] == n and v['id'] not in SKIP]
     head, shows, note = JOBS[n]
     d0 = ImageDraw.Draw(Image.new('RGB', (10, 10)))
     show_lines = [wrap(d0, t, font(30), PW - 2 * M - 52) for t in shows]
@@ -237,11 +282,14 @@ def page_for(n):
 
 numbers = sorted({v['n'] for v in VERSIONS})
 assert numbers == list(range(1, 9)), f'the file has slides {numbers}, not 1 to 8'
-pages = [cover()] + [page_for(n) for n in numbers]
+for n in SLIDES:
+    assert n in numbers, f'slide {n} is not in the file'
+    assert any(v['n'] == n and v['id'] not in SKIP for v in VERSIONS), f'every version of slide {n} is skipped'
+pages = [cover()] + [page_for(n) for n in SLIDES]
 for k, pg in enumerate(pages):
     pg.save(os.path.join(WORK, f'page-{k:02d}.png'))
 pdf = os.path.join(OUTDIR, STEM + '-pick-sheet.pdf')
 pages[0].save(pdf, 'PDF', resolution=144.0, save_all=True, append_images=pages[1:], quality=90)
 for f in shots:
     os.remove(os.path.join(WORK, f))
-print('saved', pdf, f'({os.path.getsize(pdf) // 1024} KB, {len(pages)} pages: the cover and slides {numbers})')
+print('saved', pdf, f'({os.path.getsize(pdf) // 1024} KB, {len(pages)} pages: the cover and slides {SLIDES})')
