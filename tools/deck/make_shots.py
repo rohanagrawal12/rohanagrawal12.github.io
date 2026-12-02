@@ -65,12 +65,18 @@ SCROLL_TO = """(pat) => { const re = new RegExp(pat, 'i');
   if (h) window.scrollTo(0, Math.max(0, h.getBoundingClientRect().top + window.scrollY - 150)); }"""
 
 
+# The same for a computer-size window: the heading sits just under the header (about 70 px tall), so the matches fill the screen.
+SCROLL_TO_DESK = """(pat) => { const re = new RegExp(pat, 'i');
+  const h = [...document.querySelectorAll('h1,h2,h3,.eyebrow,.hh')].find(x => re.test(x.textContent));
+  if (h) window.scrollTo(0, Math.max(0, h.getBoundingClientRect().top + window.scrollY - 96)); }"""
+
+
 def first_card_id(pg, kind):
     """The id of the first opportunity card on the page that belongs to `kind` (school, community or explore)."""
     return pg.evaluate("(k) => { const b = [...document.querySelectorAll('[data-act=save]')].map(x => x.dataset.id).find(i => i && i.startsWith(k + '-')); return b || null; }", kind)
 
 
-# name, device, state changes, answers, what to do on the page, extra wait
+# name, device, state changes, answers, what to do on the page, and (optional, computer only) the size of the window
 SHOTS = [
     # phone, the made-up student at The Village School
     ('phone-home',        'phone', dict(tab='Home'), ANS, lambda pg: None),
@@ -92,6 +98,10 @@ SHOTS = [
     ('desktop-school',    'desktop', dict(tab='School'), ANS, lambda pg: None),
     ('desktop-community', 'desktop', dict(tab='Community'), ANS, lambda pg: None),
     ('desktop-landing',   'desktop', dict(stage='intro', slide=0, seen=False, done=False, me=None), {}, lambda pg: None),
+    # computer, in a smaller window (1000 by 625) scrolled to "Your top matches": inside a laptop picture on a slide the writing is
+    # about 1.4 times as big as in a 1440 wide window, so the match levels and the reasons can be read (the owner, 2026-12-02: "6L
+    # but make the thing on computer easy to see"). It is the same app, just a narrower window.
+    ('desktop-matches',   'desktop', dict(tab='Home'), ANS, lambda pg: pg.evaluate(SCROLL_TO_DESK, 'top matches'), (1000, 625)),
 ]
 
 
@@ -129,7 +139,7 @@ try:
         people[id(ANS2)] = person('sam@example.com', 'Sam Lee', ANS2)
         people[id(ANS3)] = person('jo@example.com', 'Jo Kim', ANS3)
         base = {'stage': 'app', 'tab': 'Home', 'seen': True, 'done': True, 'toured': True, 'theme': 'light', 'saved': SAVED, 'mine': DOING}
-        for name, dev, change, ans, act in SHOTS:
+        for name, dev, change, ans, act, *size in SHOTS:
             who = people[id(ans if ans else ANS)]
             st = dict(base, **change)
             st['ans'] = ans if ans else {}
@@ -138,7 +148,7 @@ try:
             guest = change.get('me', 'x') is None      # the welcome pages are shown to a visitor who is not logged in
             if guest:
                 st['me'] = None
-            ctx = seeded_context(b, st, {} if guest else who['seed'], {} if guest else who['users'], fake, **({} if phone else dict(width=1440, height=900, dsf=2, mobile=False)))
+            ctx = seeded_context(b, st, {} if guest else who['seed'], {} if guest else who['users'], fake, **({} if phone else dict(width=(size[0][0] if size else 1440), height=(size[0][1] if size else 900), dsf=2, mobile=False)))
             pg = ctx.new_page()
             pg.goto(URL)
             pg.wait_for_timeout(1800)

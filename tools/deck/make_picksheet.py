@@ -91,15 +91,15 @@ JOBS = {
     2: ('The problem', ['The problem you found: opportunities are scattered', 'How you know it is real: the survey (11 of 16)'],
         'Every version shows the spreadsheet and the school newsletter, as you asked. The flyers and the sentence are from your school’s newsletter (no names, emails or QR codes). The spreadsheet is drawn from your club list: it is not a screenshot of the school’s own sheet.'),
     3: ('The solution', ['How Bulletin works', 'How it meets the need', 'What it is worth to a student'],
-        'No new ideas here, only orange full stops. 3G and 3K were Pin Red and are now Ink and Paper, because the orange touch would vanish on a red slide.'),
+        '3H is on a light background now, as you asked. The orange full stops stay. 3G and 3K were Pin Red and are now Ink and Paper, because the orange touch would vanish on a red slide.'),
     4: ('Who it is for', ['Demographic: who they are', 'Geographic: where they are', 'Psychographic: what they care about',
                           'Behavioral: what they do'],
-        'You asked for: middle and high school students, building their passions, in the US. 4L puts the four type names on the slide. 4I to 4K are the sentence, and you say the four names out loud.'),
+        'Your words: middle and high school students, building their passions, in the US. 4M to 4P show them with a real map of the United States (the actual outline of the states, Texas in orange). 4I, 4K and 4L are the older tries.'),
     5: ('Evidence', ['Proof that people want it: the results of your survey, your testers or your live website'],
-        'Every version has a picture now: the real app on a phone or a laptop, or the school’s service hours banner. Percents are of the 19 students who answered: 63% is the 12 who said yes, 84% adds the 4 who said maybe, 21% is the 4 who mentioned service hours.'),
+        'Every version has a picture now: the real app on a phone or a laptop, or the school’s service hours banner. Percents are of the 19 students who answered: 84% is the 16 who said yes or maybe (12 yes and 4 maybe), 63% is the 12 who said a plain yes, 21% is the 4 who mentioned service hours.'),
     6: ('The process', ['Your three values first: Convenience, Community, Future', 'What you did to build it, step by step: Form, Feedback, Fixes, Website',
                          'The roadblocks and fails, and what you changed: Name, Quiz, Design'],
-        'You asked to start with your values, so they are the first block on every version. 6K to 6M are steps that climb; 6N is a row, so slide 6 no longer looks like slide 4. “Google”, “classmates” and “live” are in your notes, not on the slide, to stay at 10 words.'),
+        'You asked to start with your values, so they are the first block on every version. 6K to 6M are steps that climb (6L has the bigger laptop with the top matches zoomed in); 6N is a row, so slide 6 no longer looks like slide 4. “Google”, “classmates” and “live” are in your notes, not on the slide, to stay at 10 words.'),
     7: ('Reaching people', ['Who you reached out to: your classmates', 'Who reviewed it: an IT professional and an experienced engineer',
                             'How people get it: the website', 'The feedback is positive'],
         'The reviewers are described as “IT professional” and “experienced engineer”, not by their employer. Nobody pays yet.'),
@@ -156,20 +156,14 @@ def colors_block(d, y):
 
 # ---- 3. the cover -----------------------------------------------------------------------------------------------------
 # What changed since the last sheet. This is the only part of the sheet that is written for one round: change it each round.
-# (Round 6, 2026-12-02 07:32 Central: slide 2 says "opportunities are scattered" with pictures of the spreadsheet and the newsletter, a touch of
-# orange on slides 2 to 5, an image on slide 5, new words on slide 4 (middle & high school students building passions in the US) that
-# do not look like slide 6, "Village & nearby schools" on slide 8, and slide 6 starting with the three values, then Form, Feedback, Fixes,
-# Website. Then, 09:24: "Make the orange match with the bulletin orange": the touch of orange is now Pin Red, the red-orange of the logo,
-# and the sheet and the draft were sent again as 6b and 5b.)
+# (Round 7, 2026-12-02 12:19 Central: "2k, 3h(make it a white background), try 4 again, i would like 4j if the us model didnt look so ai, replace
+# 5g with the 84 percent stat, 6L but make the thing on computer easy to see, 8d": slide 4 is the only slide still open, now with a real map of the
+# United States instead of squares; 3H is on a light background; 5G says 84%; 6L has a much bigger laptop with the top matches zoomed in.)
 CHANGED = [
-    'New in this version (6b): the orange now matches the Bulletin orange of your logo. Nothing else changed since the first round 6 sheet.',
-    'Slide 2: it now says “Opportunities are scattered.” and the pictures lie around the slide like papers on a desk: a spreadsheet of clubs, two flyers and the sentence from your school’s newsletter. “11 of 16 surveyed students struggle.” is under it. The spreadsheet is drawn from your club list, not a screenshot of the school’s own sheet: send me a screenshot (teacher names and emails hidden) and I will swap it in.',
-    'Orange: a small touch on slides 2 to 5 (a number, a bar, the full stops, one square on a map). It is the Bulletin orange, the red-orange of your logo’s “your match” tile, so it matches your logo and the red slides. Say “no orange” if you would rather not have it.',
-    'Slide 3: only the orange full stops are new. 3H is still your pick.',
-    'Slide 4: new words, in yours: “Middle & high school students building passions in the US.” 4L is new and names the four types. None of them looks like slide 6 now.',
-    'Slide 5: every version has a picture now (the real app, or the school’s service hours banner). 5N is new: the website on a laptop.',
-    'Slide 6: it starts with your three values, then Form, Feedback, Fixes (Name, Quiz, Design) and Website. 6N is a row instead of steps. A heads-up: to stay at 10 words, “Google”, “classmates” and “live” are not on the slide: you say them.',
-    'Slide 8: “Partner with Village & nearby schools. Reach more students. Build passions.” The “&” is a symbol, so it is still 10 words.',
+    'Slide 4 is the only slide still open. You liked the idea of 4J, a map next to your sentence, but not its map of squares. The map is a real one now: the actual outline of the United States, with Texas in orange because that is where Bulletin started. 4M to 4P are four ways to lay it out, all with your words. The older tries (4I, 4K, 4L) are left off this sheet.',
+    'Slide 3: 3H on a white background, as you asked. Slide 5: 5G with 84% in place of 63%. Slide 6: 6L with the laptop much bigger, and zoomed in so the match levels and names can be read. Slides 1, 2, 7 and 8 are your picks, unchanged: 1H, 2K, 7L and 8D.',
+    'A heads-up about the 84%: it is 16 of the 19 students who answered, and it includes the 4 who said “maybe”. The 12 who said a plain yes are 63%. Say “of the 19 students I asked” out loud. “Say Bulletin could help” is true for both a yes and a maybe.',
+    'The map has Alaska and Hawaii in small boxes at the lower left, the way most maps of the US show them.',
 ]
 
 
@@ -180,14 +174,14 @@ def cover():
     d.text((M, y), 'PITCH DECK  ·  EXACTLY 8 SLIDES', font=font(26, True), fill=RED)
     y += 56
     many = len(SLIDES)
-    for ln in ['Pick one version', 'of each slide.' if many == 8 else f'of {many} slides.']:
+    for ln in ['Pick one version', 'of each slide.' if many == 8 else (f'of slide {SLIDES[0]}.' if many == 1 else f'of {many} slides.')]:
         d.text((M, y), ln, font=font(84, True), fill=INK)
         y += 96
     y += 30
     steps = []
     if LOCKED:
         steps.append(('1', 'Set already: ' + ', '.join(LOCKED) + '. You can see them just below the picks box.'))
-    steps.append((str(len(steps) + 1), 'Slides ' + ', '.join(str(n) for n in SLIDES[:-1]) + ' and ' + str(SLIDES[-1]) + ' have versions to choose from. '
+    steps.append((str(len(steps) + 1), (f'Slide {SLIDES[0]} has versions to choose from. ' if many == 1 else 'Slides ' + ', '.join(str(n) for n in SLIDES[:-1]) + ' and ' + str(SLIDES[-1]) + ' have versions to choose from. ') +
                   'Each page says what its slide has to show, and every version shows all of it.'))
     steps.append((str(len(steps) + 1), 'Send me your picks like this:'))
     y = steps_block(d, y, steps)

@@ -18,9 +18,9 @@ you slide (you finish out loud after the ask; the closing lines are in the slide
 everything its item asks for: the `REQUIRE` table in `make_deck.py` lists it, the script prints "directions check" and says
 which version leaves something out, and the pick sheet prints the same list at the top of each slide's page.
 
-`make_deck.py` knows 38 versions, each named by its slide number and a letter: 1G to 1K, 2K to 2N, 3G to 3K, 4I to 4L, 5G, 5H, 5I
-and 5L to 5N, 6K to 6N, 7L to 7O, and 8A, 8D, 8F, 8G, 8H and 8J (until round 5 it knew 54; round 6 replaced the versions of slides
-2, 4, 5, 6 and 8, see below). Round 3 (Tue 2026-12-01, evening) took out or rewrote every older version
+`make_deck.py` knows 41 versions, each named by its slide number and a letter: 1G to 1K, 2K to 2N, 3G to 3K, 4I, 4K, 4L and 4M to
+4P, 5G, 5H, 5I and 5L to 5N, 6K to 6N, 7L to 7O, and 8A, 8D, 8F, 8G, 8H and 8J (until round 5 it knew 54; round 6 replaced the
+versions of slides 2, 4, 5, 6 and 8, and round 7 took out 4J and added 4M to 4P, see below). Round 3 (Tue 2026-12-01, evening) took out or rewrote every older version
 that left out something its slide has to show. Taken out then: 1A to 1F (no why), 3A to 3F (nothing about how it works), 4B,
 4E, 4F, 6A to 6F (each showed only the steps or only the fixes), 7A to 7C, 7G, 7H, 8B and 8C, and slide 9 (9A to 9E) and the extra
 slide WA to WD, which went with the Thank you and How it started slides. Round 4 (the same night, after the owner's 20:02
@@ -71,7 +71,8 @@ change; the codes carry on, so a code is never used for two slides):
   `make_deck.py`: set both to `None`), or one version can be turned red with `--mode`. See rule 8.
 - **Slide 3** (3G to 3K): the same versions, with every full stop in orange.
 - **Slide 4** (4I to 4L): the owner's words, "Middle & high school students building passions in the US." 4I is the words in
-  big type, 4J adds a map of the US with Texas in orange, 4K the school search on a phone that finds schools all over the US,
+  big type, 4J adds a map of the US with Texas in orange (a grid of squares, one for each state; taken out in round 7, see below),
+  4K the school search on a phone that finds schools all over the US,
   and 4L names the four types (demographic, geographic, psychographic, behavioral) each with its answer. None of them looks like
   slide 6. **The quiz's grade list starts at 9th grade**, so a 7th grader cannot pick a grade yet: the slide 4 notes say "high
   school first, middle school next", and adding 6th to 8th grade would be a real website change (to-do task `quiz-middle`; the
@@ -85,8 +86,37 @@ change; the codes carry on, so a code is never used for two slides):
   symbol, not a word (the counter skips a token without a letter or digit), so slides 4 and 8 are ten words; the checker prints
   "(+1 symbol)" next to them and the owner was told that counted with the `&` they are eleven.
 
-The older versions are in git history (commits ac771c6, 515d950, 5cb5110, 3be2c71 and earlier), so 2B, 2D, 4A and 4G, which the
-owner has seen or picked, are still exactly what they saw.
+**Round 7** (Wed 2026-12-02, 12:19) answered the owner's picks in one message: "2k, 3h(make it a white background), try 4 again, i
+would like 4j if the us model didnt look so ai, replace 5g with the 84 percent stat, 6L but make the thing on computer easy to
+see, 8d". Read like this: slide 1 stays 1H and slide 7 stays 7L (set in round 5 and 4), and
+- **Slide 2** is 2K.
+- **Slide 3** is 3H "on a white background": 3H was Ink; it is Paper now (the light background the deck already has: Ink on
+  Paper, F3F3F4, a very light gray). If pure white (FFFFFF) was meant, changing `PAPER` at the top of `make_deck.py` would turn
+  every light slide pure white; white for 3H alone would need a small per-version setting. The owner was told that the deck's
+  existing light background was used (not that it is very light gray, and not that pure white is possible: say so if they ask).
+- **Slide 4** ("try 4 again, i would like 4j if the us model didnt look so ai"): 4J, the sentence and a map made of one square for
+  each state, is gone. 4M to 4P are new and use a **real map of the United States** (`us_map.py`: the actual outlines of the 50
+  states and Washington DC from the Census Bureau's boundary files, Albers projection, Alaska and Hawaii in two small boxes at the
+  lower left, every state one quiet colour and Texas, where Bulletin started, in the Bulletin orange, thin see-through lines
+  between the states). 4M is 4J's layout with the real map (the draft's guess), 4N has the sentence in two long lines on top and the
+  map below, 4O a big dark map behind the sentence and 4P the map on the left and the sentence at the right. They all keep the
+  owner's sentence and "Phone-first.". 4I, 4K and 4L are kept (a code from an older sheet still works). The grid map is gone
+  from the code (`TILES` and `us_tiles`).
+- **Slide 5** is 5G with "84%" in place of "63%": 84% is 16 of the 19 students who answered, **the 12 plain yeses and the 4 who said
+  maybe**. The slide says "say Bulletin could help"; its note, the cover of the pick sheet and the owner's message say that the
+  84% includes the maybes, and that the speaker says "of the 19 students I asked". 5L and 5N still say 63% (plain yeses only) and
+  5M shows both with a bar.
+- **Slide 6** is 6L ("but make the thing on computer easy to see"): the laptop is about 40% wider (6.2 inches), it shows a new
+  picture (`desktop-matches`: the Home page's "Your top matches" in a 1000 by 625 window, so the names and the match levels come
+  out about 1.4 times as big inside the laptop frame as the old whole-page picture did) and the steps are lower so it has room.
+- **Slide 8** is 8D.
+The draft deck, `Bulletin-pitch-deck-draft-6.pptx`, was built with `--pick 1H,2K,3H,4M,5G,6L,7L,8D` (the slides have 9, 9, 8, 10, 10,
+10, 9 and 10 words; the checker prints "(+1 symbol)" next to slides 4 and 8). Slide 4 is the only slide the owner still has to
+pick (4M to 4P), and the draft uses 4M.
+
+The older versions are in git history (commits ac771c6, 515d950, 5cb5110, 3be2c71 and earlier; the round 6 versions of slides 3
+and 4 and the squares map 4J are in commit 8ddffd2), so 2B, 2D, 4A and 4G, which the owner has seen or picked, are still exactly what
+they saw.
 
 Each version has a colour mode: `paper` (Ink on Paper), `ink` (white on Ink) or `red` (white on Pin Red). A slide uses **two**
 of the three brand colours, never all three ("i dont need all 3 colors on every slide, as long as its clear what the colors
@@ -94,22 +124,22 @@ are"); across the deck all three show. The one exception is the small touch of t
 shows a real picture of the app is marked "real screens" on the pick sheet (1I, 3G, 3H, 3J, 3K, 4K, 5G, 5I, 5L, 5M, 5N, 6L, 6M, 7N,
 8D, 8G, 8J): those are also the plan B when the school Wi-Fi blocks the site.
 
-**Where things stand (2026-12-02).** Round 1 picks (Mon 21:13): 1A, 2B, 3C, 4A, 5C, 6C, 8C and 9A, and "for slide 7 say
+**Where things stand (2026-12-02, after round 7).** Round 1 picks (Mon 21:13): 1A, 2B, 3C, 4A, 5C, 6C, 8C and 9A, and "for slide 7 say
 that customers have postive feedabck". Round 2 (Tue morning) added versions and the extra How it started slide. Round 3 (Tue
 19:07 and 19:15: "each slide has to be the exact format of what is in the directions" and "still give options for every single
 slide") made the deck exactly 8 slides in the order of the directions. Round 4 (Tue 20:02) set 1H and 3H and asked for the
 newsletter pictures, a new slide 5 and slide 7's positive reviews; round 5 (Tue 21:07, sent again Wed 07:04) changed slides 2,
 5, 6, 7 and 8 (percents, "experienced engineer", "Village, nearby schools"); the owner set 7L there too. **Round 6 (Wed 07:32)**
-answered the message above with the changes listed above. Sent that morning: the pick sheet
-`Bulletin-slide-pick-sheet-round-6.pdf` (page 1 says what changed and shows the two slides that are set, 1H and 7L; one page
-for each of slides 2, 3, 4, 5, 6 and 8) and a draft deck `Bulletin-pitch-deck-draft-5.pptx` with a PDF copy (sent again as `Bulletin-slide-pick-sheet-round-6b.pdf` and
-`Bulletin-pitch-deck-draft-5b.pptx` after the owner's 09:24 message about the orange: same picks and words, only the touch of
-orange changed), built with
-`--pick 1H,2K,3H,4K,5L,6L,7L,8D` (1H, 3H, 7L and 8D are the owner's picks, with 8D's words changed as asked; 2K, 4K, 5L and 6L
-are Claude's guesses; the slides have 9, 9, 8, 10, 8, 10, 9 and 10 words). **Waiting for the owner's answer** (for example "2K,
-4J, 5L, 6N, 8D", "keep the draft", "make 7L ink" or "no orange"). Then: build the final deck with their picks
-(`Bulletin-pitch-deck.pptx` and a PDF copy), make the script document's "On the slide" lines and its Plan B list match the
-picked versions, send both, and update the to-do page (task `pitch-pick`) and the notes in `CLAUDE.md`. Also waiting: the
+answered the message above with the changes listed above; the draft was `Bulletin-pitch-deck-draft-5.pptx` (sent again as
+`Bulletin-pitch-deck-draft-5b.pptx` and `Bulletin-slide-pick-sheet-round-6b.pdf` after the owner's 09:24 message about the orange).
+**Round 7 (Wed 12:19)** is described above. Sent at about 13:05: the pick sheet `Bulletin-slide-pick-sheet-round-7.pdf` (a cover
+that says what changed and which slides are set, and one page for slide 4 with 4M to 4P) and a draft deck
+`Bulletin-pitch-deck-draft-6.pptx` with a PDF copy, built with `--pick 1H,2K,3H,4M,5G,6L,7L,8D` (1H, 2K, 3H, 5G, 6L, 7L and 8D are
+the owner's picks, with the changes asked for; 4M is Claude's guess). **Waiting for the owner's answer on slide 4** (4M, 4N, 4O or
+4P, or "keep the draft"; they may also ask for pure white on 3H, "no orange" or a colour change). Then: build the final deck with
+their picks (`Bulletin-pitch-deck.pptx` and a PDF copy; the commands are below, and the US map file is needed, see `us_map.py`),
+make the script document's "On the slide" lines and its Plan B list match the picked versions, send both, and update the to-do
+page (task `pitch-pick`) and the notes in `CLAUDE.md`. Also waiting: the
 owner was asked to check with the two outside reviewers (to-do task `pitch-reviewers`) that they are fine with being mentioned,
 and for one real sentence from each (add those sentences to the slide 7 notes and the script document when they come); an
 optional step (`pitch-quotes`) asks for two or three real short answers students wrote (no names), from which a slide 5
@@ -122,7 +152,20 @@ Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
 - `make_shots.py` takes real pictures of the app (phone size and computer size) with a headless browser. The page runs on a
   small local web server and the pretend Supabase from `tools/test/fake_sb.py` answers, so nothing touches the real project.
   The people on the pictures are made up: Alex Rivera (The Village School), Sam Lee (East High School, Denver) and Jo Kim.
-  No number on a picture is invented: the lists, match levels and school search are the app's own.
+  No number on a picture is invented: the lists, match levels and school search are the app's own. `desktop-matches` (round 7)
+  is the Home page's "Your top matches" in a smaller computer window (1000 by 625, the only shot with its own size): on slide 6
+  it is shown inside a laptop frame, and the smaller window makes the writing about 1.4 times as big there.
+- `us_map.py` draws the map of the United States on slide 4 (4M to 4P) as a picture with a see-through background: the real
+  outlines of the states from the Census Bureau's boundary files (US government data, public domain), Albers equal-area conic
+  projection, Alaska and Hawaii in two small boxes at the lower left, every state one quiet colour and Texas in the Bulletin
+  orange, thin see-through lines between the states, drawn three times as big and made smaller so the edges are smooth. **The map
+  file is not in the repository** (640 KB, and the deck tools are not part of the website): it is `data/us-10m.json` of the open
+  project vega-datasets (the same file the us-atlas project publishes). Get it with `git clone --depth 1 --filter=blob:none
+  --sparse https://github.com/vega/vega-datasets` and then, inside that folder, `git sparse-checkout set --no-cone
+  /data/us-10m.json` (the sandbox cannot reach raw.githubusercontent.com, but an anonymous `git clone` of a public GitHub
+  repository works once the repository is attached with `add_repo`). Give its path to the deck with `--usmap`, or save it as
+  `tools/deck/us-10m.json` (the default). `python3 -I tools/deck/us_map.py us-10m.json out.png` draws a test picture of the map
+  on its own. Without the file, building the versions that need it (4M to 4P) stops with a plain message that says where to get it.
 - `mockups.py` puts a picture into a phone frame or a laptop frame (a soft shadow is part of the picture), so the frames
   look the same in Canva, Google Slides and PowerPoint. `paper()` makes a picture lie a little crooked with a soft shadow, like
   a sheet of paper on a desk (slide 2).
@@ -160,8 +203,9 @@ Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
   each background). The QR code was removed on 2026-11-30: the owner said "if its a link to bulletin, remove it nobody will
   have phones".
 
-The 18 pictures made by `make_shots.py` are about 4 MB together and go out of date whenever the look of the app changes,
-so they are not kept in the repo. Make them again when you need them (it takes about a minute).
+The 19 pictures made by `make_shots.py` are about 4 MB together and go out of date whenever the look of the app changes,
+so they are not kept in the repo. Make them again when you need them (it takes about a minute). `tools/deck/us-10m.json`, the map
+file for slide 4, is not kept in the repo either.
 
 ## How to run it
 
@@ -171,17 +215,21 @@ python3 tools/deck/make_shots.py tools/deck/shots
 python3 -I tools/deck/make_news_crops.py --orgs <screenshot> --flyers <screenshot> --hours <screenshot> --out tools/deck/news
 # the spreadsheet picture on slide 2, drawn from the owner's club list (not committed; a real screenshot can replace it)
 python3 -I tools/deck/make_sheet_picture.py --xlsx Opportunity_List_for_Developer.xlsx --out tools/deck/news
-# every version, to choose from, and the pick sheet (round 6: the draft's versions are tagged, slides 1 and 7 get no page)
-python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news
-python3 -I tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx --draft 1H,2K,3H,4K,5L,6L,7L,8D --locked 1H,7L --slides 2,3,4,5,6,8 --tags "3H=your pick, now with orange full stops;8D=your pick, with your words"
+# the US map file for slide 4 (not in the repo; see us_map.py): save it as tools/deck/us-10m.json or pass --usmap <path>
+git clone --depth 1 --filter=blob:none --sparse https://github.com/vega/vega-datasets ../vega-datasets
+git -C ../vega-datasets sparse-checkout set --no-cone /data/us-10m.json
+# every version, to choose from, and the pick sheet (round 7: the draft's versions are tagged; only slide 4 is still open, so only it gets a page)
+python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news --usmap ../vega-datasets/data/us-10m.json
+python3 -I tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx --draft 1H,2K,3H,4M,5G,6L,7L,8D --locked 1H,2K,3H,5G,6L,7L,8D --slides 4 --skip 4I,4K,4L --tags "4M=my guess: the layout of 4J with a real map;5G=your pick, with the 84%"
 # the deck itself: only the picked versions, exactly one for each of slides 1 to 8, in order (add --mode 7L=ink to change a colour)
-python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --pick 1H,2K,3H,4K,5L,6L,7L,8D
+python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --usmap ../vega-datasets/data/us-10m.json --pick 1H,2K,3H,4M,5G,6L,7L,8D
 soffice --headless --convert-to pdf --outdir tools/deck/out tools/deck/out/Bulletin-pitch-deck.pptx
 ```
 
 `--shots DIR` says where the pictures of the app are (the default is `tools/deck/shots`) and `--news DIR` where the newsletter pictures are (the default is `tools/deck/news`). It needs `python-pptx`, Pillow, Playwright
 with Chromium, the Inter font (`/usr/share/fonts/opentype/inter/`), LibreOffice (`soffice`) and `pdftoppm` for the PDF copies
-and the pick sheet. `tools/deck/shots`, `tools/deck/news` and `tools/deck/out` are output folders: do not commit them. Deck-only changes do not
+and the pick sheet. `tools/deck/shots`, `tools/deck/news`, `tools/deck/out` and `tools/deck/us-10m.json` (the map file) are not part of the
+repository: do not commit them. Deck-only changes do not
 touch `index.html`, so the 14 browser suites do not need to run again.
 
 ## Rules the script checks (keep them)
@@ -207,7 +255,9 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    numbers out of 19 are NOT IMPRESSIVE", so slide 5 shows percents of the **19** students who answered "Do you feel like the
    app could help you in any way, and how?": **63%** said yes (12 of 19, plain yeses only), **84%** said yes or maybe (16 of 19:
    12 yes and 4 who said maybe or "if it ..."), **11%** said no (2 of 19; 1 blank was 5%) and **21%** mentioned service hours
-   (4 of 19). Slide 2 says **11 of 16** students who answered the problem question (8 yes + 3 "sometimes"; as a percent it
+   (4 of 19). On 2026-12-02 (round 7) the owner asked to "replace 5g with the 84 percent stat", so 5G shows **84%** ("say Bulletin
+   could help"); its note and the pick sheet say that 84% includes the 4 maybes, the speaker says "of the 19 students I asked", and an
+   honest answer to "how many said yes?" is 12 (63%). Slide 2 says **11 of 16** students who answered the problem question (8 yes + 3 "sometimes"; as a percent it
    is 69%, which no slide shows any more). **8 classmates** tested the prototype. A percent is always of the students who answered, so the slides keep "of 19
    students" in small words and the speaker never says "63% of students". The **40, 60 and 80 hours** (classes of 2027 and 2028, 2029, 2030) come from the Graduation
    Service Hours banner in the VHS Student Newsletter of Nov 30 to Dec 4, 2026. One outside number is said out loud and printed

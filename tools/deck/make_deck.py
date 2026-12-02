@@ -20,7 +20,7 @@ slide into the amount I'm supposed to have", and the directions list eight slide
 The directions say "No more than 10 words per slide" and "Keywords (2-3)", so 10 is a ceiling, not a target ("you dont have
 to hit all 10 words on every slide"). No slide carries a name: the speaker says it out loud.
 
-There are SEVERAL VERSIONS of every slide (a code like 3G; 38 in all) so the owner can choose ("give me more options for every
+There are SEVERAL VERSIONS of every slide (a code like 3G; 41 in all) so the owner can choose ("give me more options for every
 single slide", and again on 2026-12-01 after the directions fix: "and still give options for every single slide"). A version
 that fails its slide's item in the directions was taken out of this file on 2026-12-01 (the old versions are in git history, in
 commits ac771c6 and earlier). Round 4 (2026-12-01 20:02) added the real crops of the school newsletter ("im pitching to students
@@ -29,7 +29,8 @@ number on slide 5 a percent of the 19 who answered ("the numbers out of 19 are N
 put "experienced engineer" on slide 7 and "nearby schools" on slide 8.
 Round 6 (2026-12-02 07:32) is a new set of versions for slides 2, 3, 4, 5, 6 and 8 (the earlier versions of those slides are in git
 history, commit 3be2c71; slides 1 and 7 did not change). The codes carry on from the old ones, so a code is never used for two
-different slides: 2K to 2N, 3G to 3K, 4I to 4L, 5G to 5N (5G, 5H and 5I are rewritten, and 5J and 5K are gone), 6K to 6N, 8A to 8J:
+different slides: 2K to 2N, 3G to 3K, 4I to 4L (round 7 took out 4J and added 4M to 4P), 5G to 5N (5G, 5H and 5I are rewritten, and
+5J and 5K are gone), 6K to 6N, 8A to 8J:
   - slide 2 says "Opportunities are scattered." and shows the spreadsheet and the school newsletter lying around the slide (pictures
     that are a little crooked, like papers on a desk), with "11 of 16 surveyed students struggle." The newsletter pictures are the
     school's (make_news_crops.py); the spreadsheet picture is drawn from the owner's own club list by make_sheet_picture.py, because
@@ -50,6 +51,14 @@ different slides: 2K to 2N, 3G to 3K, 4I to 4L, 5G to 5N (5G, 5H and 5I are rewr
   - slide 8 reads "Partner with Village & nearby schools." with "Reach more students." and "Build passions." The "&" is a symbol and
     not a word (the word counter skips a token with no letter or digit), so that is ten words; counted with the symbol it would be
     eleven, and the checker prints "(+1 symbol)" next to such a slide so this is never hidden.
+Round 7 (2026-12-02 12:19: "2k, 3h(make it a white background), try 4 again, i would like 4j if the us model didnt look so ai,
+replace 5g with the 84 percent stat, 6L but make the thing on computer easy to see, 8d"):
+  - slide 3: 3H is now on the light Paper background instead of Ink (the deck's own light background, F3F3F4);
+  - slide 4: 4J (the sentence and a map made of one square for each state) is gone; 4M to 4P show the same sentence with a real map of
+    the United States (us_map.py draws the outlines of the states, with Texas in the Bulletin orange), in four layouts. The map needs
+    the file data/us-10m.json of the vega-datasets project, which is NOT in the repository (see us_map.py; pass its path with --usmap);
+  - slide 5: 5G says 84% (16 of the 19 students who answered, yes or maybe) in place of 63% (its note says so);
+  - slide 6: 6L has a laptop 40% wider that shows the Home page's top matches zoomed in (the shot desktop-matches), so it can be read.
 Each version uses at most two of the three
 brand colours (Ink, white, Pin Red): its colour mode is 'paper' (Ink on Paper), 'ink' (white on Ink) or 'red' (white on Pin
 Red), and the colour can be swapped on any version (--mode). A version that shows a real picture of the app is marked "real
@@ -61,7 +70,7 @@ professional, an experienced engineer), only in words the owner's own notes supp
     python3 tools/deck/make_news_crops.py --orgs A.png --flyers B.png --hours C.png --out tools/deck/news   # the school newsletter pictures
     python3 -I tools/deck/make_sheet_picture.py --xlsx Opportunity_List_for_Developer.xlsx --out tools/deck/news   # the spreadsheet picture (slide 2)
     python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news   # every version, to choose from
-    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --pick 1H,2K,3H,4I,5L,6L,7L,8D
+    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --usmap us-10m.json --pick 1H,2K,3H,4M,5G,6L,7L,8D
     # (add --mode 7L=ink,6L=paper to change the colour of a version; --shots DIR says where the pictures of the app are; --news DIR
     #  where the newsletter pictures are: they are the school's, so they are never committed)
 
@@ -87,11 +96,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import mockups
+import us_map
 
 ap = argparse.ArgumentParser()
 ap.add_argument('out', help='the .pptx file to write')
 ap.add_argument('--shots', default=os.path.join(HERE, 'shots'), help='the folder made by make_shots.py')
 ap.add_argument('--news', default=os.path.join(HERE, 'news'), help='the folder made by make_news_crops.py (the school newsletter pictures on slides 2 and 5; not in the repository)')
+ap.add_argument('--usmap', default=os.path.join(HERE, 'us-10m.json'), help='the TopoJSON file of the US states for the map on slide 4 (not in the repository: see us_map.py for where to get it)')
 ap.add_argument('--pick', default='', help='for example 1B,2A,3C,4A,5A,6B,7A,8A: only these versions, in this order')
 ap.add_argument('--mode', default='', help='change the colour of a version, for example 3B=red,6A=ink (paper, ink or red)')
 args = ap.parse_args()
@@ -100,6 +111,7 @@ IMG = os.path.join(HERE, 'img')
 ASSETS = os.path.join(REPO, 'assets')
 SHOTS = args.shots
 NEWS = args.news
+USMAP = args.usmap
 OUT = args.out
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 TMP = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'parts')
@@ -470,34 +482,19 @@ def icon_k(slide, p, kind, x, y, k=1.0, **kw):
                 sp.line.width = int(sp.line.width * k)
 
 
-# one square for each state, in the usual 11 by 8 grid of a "tile map" of the United States: (column, row) counted from the top left
-TILES = {'AK': (0, 0), 'ME': (10, 0), 'VT': (9, 1), 'NH': (10, 1),
-         'WA': (0, 2), 'ID': (1, 2), 'MT': (2, 2), 'ND': (3, 2), 'MN': (4, 2), 'IL': (5, 2), 'WI': (6, 2), 'MI': (7, 2), 'NY': (8, 2), 'RI': (9, 2), 'MA': (10, 2),
-         'OR': (0, 3), 'NV': (1, 3), 'WY': (2, 3), 'SD': (3, 3), 'IA': (4, 3), 'IN': (5, 3), 'OH': (6, 3), 'PA': (7, 3), 'NJ': (8, 3), 'CT': (9, 3),
-         'CA': (0, 4), 'UT': (1, 4), 'CO': (2, 4), 'NE': (3, 4), 'MO': (4, 4), 'KY': (5, 4), 'WV': (6, 4), 'VA': (7, 4), 'MD': (8, 4), 'DE': (9, 4),
-         'AZ': (1, 5), 'NM': (2, 5), 'KS': (3, 5), 'AR': (4, 5), 'TN': (5, 5), 'NC': (6, 5), 'SC': (7, 5), 'DC': (8, 5),
-         'OK': (3, 6), 'LA': (4, 6), 'MS': (5, 6), 'AL': (6, 6), 'GA': (7, 6),
-         'HI': (0, 7), 'TX': (3, 7), 'FL': (8, 7)}
-assert len(TILES) == 51 and len(set(TILES.values())) == 51          # 50 states and DC, none on top of another
+_states = {}
 
 
-def us_tiles(slide, p, x, y, width, alt, nm):
-    """A map of the United States made of one square for each state (no names, so no words), every square quiet except Texas, which is
-    in orange: that is where Bulletin started. Drawn as one picture (51 loose squares would be a mess to edit in Canva). Returns its
-    height in inches."""
-    tile, gap, pad = 100, 12, 4
-    cols, rows = 11, 8
-    w, h = cols * (tile + gap) - gap + 2 * pad, rows * (tile + gap) - gap + 2 * pad
-    base = p.soft if p.name == 'ink' else p.dim
-    im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    for st, (c, r) in TILES.items():
-        col = '#' + (hot(p) if st == 'TX' else base)
-        x0, y0 = pad + c * (tile + gap), pad + r * (tile + gap)
-        d.rounded_rectangle((x0, y0, x0 + tile, y0 + tile), 8, fill=col)
-    out = os.path.join(TMP, f'us-tiles-{p.name}.png')
-    im.save(out)
-    hh = width * h / w
+def us_map_picture(slide, p, x, y, width, alt, nm, fill=None):
+    """A map of the United States, every state in one quiet colour (`fill`, or the mode's quiet colour) and Texas, where Bulletin started,
+    in the Bulletin orange. It is one picture (see us_map.py: the real outlines of the states, because the owner said, on 2026-12-02,
+    that the grid of squares it had before "looked so ai"). Returns its height in inches."""
+    if not _states:
+        _states.update(us_map.load_states(USMAP))
+    base = fill or p.dim
+    out = os.path.join(TMP, f'us-map-{p.name}-{base}.png')
+    pw, ph = us_map.draw(_states, out, 2400, base, hot(p))
+    hh = width * ph / pw
     picture(slide, out, x, y, w=width, h=hh, alt=alt, nm=nm)
     return hh
 
@@ -850,7 +847,7 @@ def v3g(s, p):
     text(s, X0, 4.85, 4.5, 1.7, ['One place.', 'Personalized.', 'Free.'], 30, p.soft, bold=False, ls=1.12, wrap=False, nm='Value')
     put(s, 'laptop', 'desktop-community', 5.2, 1.75, 7.75, 'Bulletin on a laptop: Houston opportunities, each with a match level out of 10 and why it matched', 'Screenshot: community, on a laptop', screen_w=1200)
 
-@variant('3H', 'ink', 'Answer, match, save: three real screens, with what each gives you')
+@variant('3H', 'paper', 'Answer, match, save: three real screens, with what each gives you, on a white background (your pick, now light)')
 def v3h(s, p):
     steps = (('Answer.', 'Your words', 'phone-quiz2', 'Bulletin’s quiz on a phone: write in your own words what you like'),
              ('Match.', '1–10', 'phone-matches', 'Bulletin on a phone: top matches, each with a match level out of 10 and why it matched'),
@@ -890,14 +887,18 @@ def v3k(s, p):
 
 # ---- Slide 4: the target audience: demographic, geographic, psychographic and behavioral -----------------------------
 # The owner (2026-12-02, round 6): "i dont like slide 4 the words on it, like make it so the target audience is middle to high school
-# students, people who wanna build on their passions, and who are in the US. slide 4 and 6 look too similar." So the audience is now
+# students, people who wanna build on their passions, and who are in the US. slide 4 and 6 look too similar." So the audience is
 # those three things in the owner's own words (demographic: middle & high school students; psychographic: building passions; geographic:
 # in the US), the old words (Ages 13-18, Houston, Curious, On phones) are gone, and slide 4 no longer has four icon columns, which made it
 # look like slide 6's steps. It is big type (and a map, or a phone) instead. The class directions list four types, so one short
 # behavioral word is kept in small type ("Phone-first.": the app is made for phones), which keeps the slide at ten words; delete it if
 # you would rather not have it. The ampersand is a symbol and not a word, so it is not counted.
+# Round 7 (2026-12-02, 12:19): "try 4 again, i would like 4j if the us model didnt look so ai". 4J (the sentence and a map of the United
+# States made of one square for each state) is gone, and 4M to 4P have a real map of the United States instead (us_map.py draws the
+# outlines of the states from the Census Bureau's boundary files): every state one quiet colour and Texas, where Bulletin started,
+# in the Bulletin orange. 4I, 4K and 4L are kept, so a code from an older sheet still works.
 AUDIENCE = ['Middle & high', 'school students', 'building passions', 'in the US.']       # the owner's three, as one sentence
-ALT_MAP = 'A map of the United States made of one square for each state, with Texas in orange: where Bulletin started'
+ALT_MAP = 'A map of the United States, with Texas in orange: where Bulletin started'
 
 
 def audience_lines(p):
@@ -905,19 +906,16 @@ def audience_lines(p):
     return AUDIENCE[:3] + [[('in the ', p.fg), ('US', hot(p)), ('.', p.fg)]]
 
 
+def audience_two_lines(p):
+    """The same sentence as two long lines, with the US in orange."""
+    return ['Middle & high school students', [('building passions in the ', p.fg), ('US', hot(p)), ('.', p.fg)]]
+
+
 @variant('4I', 'paper', 'One sentence in big type: middle & high school students building passions in the US, then “Phone-first.”')
 def v4i(s, p):
     pt = min(80, min(fit_pt(l, 11.2) for l in AUDIENCE))
     text(s, X0, 0.65, 11.7, 5.2, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
     text(s, X0, 6.35, 6.0, 0.6, 'Phone-first.', 30, p.soft, bold=False, wrap=False, nm='Behavioral: phone-first')
-
-
-@variant('4J', 'ink', 'The same sentence, and a map of the United States with Texas in orange')
-def v4j(s, p):
-    pt = min(52, min(fit_pt(l, 6.7) for l in AUDIENCE))
-    text(s, X0, 0.85, 7.2, 4.4, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
-    text(s, X0, 6.15, 6.0, 0.6, 'Phone-first.', 30, p.soft, bold=False, wrap=False, nm='Behavioral: phone-first')
-    us_tiles(s, p, 7.9, 1.55, 4.55, ALT_MAP, 'Picture: the United States, one square for each state')
 
 
 @variant('4K', 'paper', 'The same sentence, and the school search on a phone that finds schools all over the US')
@@ -938,6 +936,40 @@ def v4l(s, p):
         text(s, 5.35, y, 7.4, 1.2, val, 60, p.fg, spc=-0.9, wrap=False, nm=f'Audience: {val}')
 
 
+@variant('4M', 'ink', 'The same sentence, and a real map of the United States with Texas in orange')
+def v4m(s, p):
+    pt = min(54, min(fit_pt(l, 6.0) for l in AUDIENCE))
+    text(s, X0, 0.85, 6.3, 4.6, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
+    text(s, X0, 6.15, 6.0, 0.6, 'Phone-first.', 30, p.soft, bold=False, wrap=False, nm='Behavioral: phone-first')
+    us_map_picture(s, p, 7.2, 1.95, 5.75, ALT_MAP, 'Picture: the United States, Texas in orange')
+
+
+@variant('4N', 'paper', 'The sentence in two long lines on top, and a real map of the United States below with Texas in orange')
+def v4n(s, p):
+    pt = min(58, min(fit_pt('Middle & high school students', 11.6), fit_pt('building passions in the US.', 11.6)))
+    text(s, X0, 0.55, 11.8, 2.2, audience_two_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
+    text(s, X0, 6.35, 6.0, 0.6, 'Phone-first.', 30, p.soft, bold=False, wrap=False, nm='Behavioral: phone-first')
+    us_map_picture(s, p, 6.05, 2.85, 6.9, ALT_MAP, 'Picture: the United States, Texas in orange')
+
+
+@variant('4O', 'ink', 'A big, dark map of the United States behind the sentence, with Texas in orange')
+def v4o(s, p):
+    h = 7.1
+    w = h * 1.595                                    # the map is 1.595 times as wide as it is tall
+    us_map_picture(s, p, (W - w) / 2, 0.2, w, ALT_MAP, 'Picture: the United States, Texas in orange', fill='2B2B30')
+    pt = min(66, min(fit_pt(l, 7.6) for l in AUDIENCE))
+    text(s, X0, 0.8, 8.2, 4.4, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
+    text(s, W - X0 - 4.5, 6.55, 4.5, 0.6, 'Phone-first.', 30, p.soft, bold=False, align='r', wrap=False, nm='Behavioral: phone-first')
+
+
+@variant('4P', 'paper', 'A real map of the United States on the left with Texas in orange, and the sentence on the right')
+def v4p(s, p):
+    h = us_map_picture(s, p, 0.55, 1.7, 6.5, ALT_MAP, 'Picture: the United States, Texas in orange')
+    pt = min(50, min(fit_pt(l, 5.2) for l in AUDIENCE))
+    text(s, 7.55, 1.5, 5.4, 4.2, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
+    text(s, 7.55, 5.35, 5.4, 0.6, 'Phone-first.', 30, p.soft, bold=False, wrap=False, nm='Behavioral: phone-first')
+
+
 # ---- Slide 5: evidence of demand -------------------------------------------------------------------------------
 # Round 5 (2026-12-01, 21:07): "the numbers out of 19 are NOT IMPRESSIVE, either express it as a percent or find some other way": 63% = 12 of
 # 19 (the plain yeses), 84% = 16 of 19 (yes or maybe), 21% = 4 of 19 (the ones who mentioned service hours); the words keep "of 19 students"
@@ -945,10 +977,10 @@ def v4l(s, p):
 # orange": every version now has a real picture (the live website on a phone or a laptop, or the newsletter's service hours banner), and the
 # orange is the "yes" part of the data (the filled part of a bar, or the 63%). 5A to 5C, 5J and 5K are gone (no picture, or the same idea
 # as another version); 5G is back with a phone, because it shows three different kinds of proof at once.
-@variant('5G', 'ink', 'Three kinds of proof: 63% say Bulletin could help, 157 opportunities ranked, and it is live, with the real app',
-         note='63% is the survey (12 of 19, plain yeses only), 157 is the number of opportunities the live website ranks, and Live is the website itself.')
+@variant('5G', 'ink', 'Three kinds of proof: 84% say Bulletin could help, 157 opportunities ranked, and it is live, with the real app',
+         note='84% is the survey: 16 of the 19 students who answered said yes or maybe (12 yes and 4 maybe; 2 said no and 1 left it blank). Say “of the 19 students I asked”. 157 is the number of opportunities the live website ranks, and Live is the website itself.')
 def v5g(s, p):
-    rows = (('63%', 'say Bulletin could help', hot(p)), (LISTINGS, 'opportunities ranked', p.fg), ('Live.', 'yourbulletin.tech', p.fg))
+    rows = (('84%', 'say Bulletin could help', hot(p)), (LISTINGS, 'opportunities ranked', p.fg), ('Live.', 'yourbulletin.tech', p.fg))
     y0, rh = 0.6, 2.1
     for i, (n, t, col) in enumerate(rows):
         y = y0 + i * rh
@@ -1062,12 +1094,13 @@ def v6k(s, p):
     stairs(s, p, 0.4, 3.4, 2.2, 0.08, 3.2, 0.85, 40, 28, 30)
 
 
-@variant('6L', 'red', 'The same, with the real home page on a laptop above the first steps')
+@variant('6L', 'red', 'The same, with the real top matches on a much bigger laptop above the first steps (zoomed in, so you can read them)')
 def v6l(s, p):
-    stairs(s, p, 0.4, 3.4, 2.2, 0.08, 3.2, 0.85, 40, 28, 30)
-    _, pw, ph = device('laptop', 'desktop-home', screen_w=1200)
-    hh = 3.0
-    put(s, 'laptop', 'desktop-home', 0.55, 0.3, hh * pw / ph, 'Bulletin on a laptop: a student’s home page with top matches', 'Screenshot: home, on a laptop', screen_w=1200)
+    # The owner (round 7, 2026-12-02): "6L but make the thing on computer easy to see". The laptop is about 40% wider than before, the
+    # picture on its screen is the Home page's "Your top matches" in a smaller window (desktop-matches: 1000 by 625), so the names and
+    # the match levels are about twice as big as they were, and the steps are lower so the laptop has the room.
+    stairs(s, p, 0.4, 3.4, 2.2, 0.08, 2.9, 0.6, 40, 28, 30)
+    put(s, 'laptop', 'desktop-matches', 0.0, 0.08, 6.2, 'Bulletin on a laptop: a student’s top matches, each with a match level out of 10 and why it matched', 'Screenshot: top matches, on a laptop', screen_w=1200)
 
 
 @variant('6M', 'ink', 'White steps on Ink, with the real School page of the website on a laptop')
