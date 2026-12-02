@@ -416,6 +416,60 @@ def logo(slide, kind, x, y, w):
 
 
 # ----------------------------------------------------------------------------------------------------------------
+# the slogan: "Find your thing." in a small lockup (the four tiles and the slogan) in the corner of slides 2 to 8
+# ----------------------------------------------------------------------------------------------------------------
+# The owner (2026-12-02, 17:31): "make the slogan 'Find your thing' clearer across the slides". Every slide is already at or near the class
+# limit of 10 words, so the slogan cannot be one more line of text on every slide. It is one picture instead, like the logo: the four
+# tiles next to the slogan, small, in the top right corner (the bottom left on slide 2, where the flyers are at the top right). It is a brand
+# lockup and not slide copy, so it does not count in the words of a slide here; a teacher who counts it would find three words more on each
+# of slides 2 to 8, and then it has to come off (one line to remove: the call to tag() in the build loop). On slide 1 the slogan is
+# real text, big, because that slide has room for it.
+SLOGAN = 'Find your thing.'
+TAG_H = 0.4                                  # how tall the lockup is on the slide (inches)
+
+
+def tag_png(kind):
+    """kind: 'ink' (for Paper), 'white' (for Ink) or 'onred' (white, with the red tile turned Ink): the mark and the slogan in one picture."""
+    out = os.path.join(TMP, f'tag-{kind}.png')
+    if not os.path.exists(out):
+        svg = open(os.path.join(ASSETS, 'bulletin-mark.svg'), encoding='utf-8').read()
+        if kind in ('white', 'onred'):
+            svg = svg.replace('color="#111113"', 'color="#FFFFFF"')
+        if kind == 'onred':
+            svg = svg.replace('fill="#D6452F"', 'fill="#111113"')
+        src = os.path.join(TMP, f'tag-{kind}.svg')
+        open(src, 'w', encoding='utf-8').write(svg)
+        mark_png = os.path.join(TMP, f'tag-{kind}-mark.png')
+        subprocess.run(['rsvg-convert', '-h', '600', src, '-o', mark_png], check=True)
+        mark = Image.open(mark_png).convert('RGBA')
+        mark = mark.crop(mark.getbbox())                                   # just the four tiles, no empty edge
+        mh = mark.size[1]
+        col = {'ink': INK, 'white': WHITE, 'onred': WHITE}[kind]
+        fpx = int(mh * 0.80)                                               # font size in pixels: the capital letters come to about 58% of the tiles' height
+        font = ImageFont.truetype(BOLD_FILE, fpx)
+        gap = int(mh * 0.30)
+        tw = int(font.getlength(SLOGAN))
+        canvas = Image.new('RGBA', (mark.size[0] + gap + tw + 4, mh), (0, 0, 0, 0))
+        canvas.paste(mark, (0, 0), mark)
+        d = ImageDraw.Draw(canvas)
+        cap = 0.727 * fpx                                                  # height of a capital letter in Inter
+        d.text((mark.size[0] + gap, mh / 2 + cap / 2), SLOGAN, font=font, fill='#' + col, anchor='ls')
+        canvas.save(out)
+    return out
+
+
+def tag(slide, mode, n):
+    """The slogan lockup in the top corner of slide n (right, or left on slide 2). Returns nothing."""
+    kind = {'paper': 'ink', 'ink': 'white', 'red': 'onred'}[mode]
+    path = tag_png(kind)
+    pw, ph = Image.open(path).size
+    w = TAG_H * pw / ph
+    # top right; on slide 2 (the flyers are at the top right and the headline is right under the top left) it is at the bottom left
+    x, y = (X0, H - 0.28 - TAG_H) if n == 2 else (W - 0.6 - w, 0.28)
+    picture(slide, path, x, y, w=w, h=TAG_H, alt='Bulletin: ' + SLOGAN, nm='Logo lockup: ' + SLOGAN)
+
+
+# ----------------------------------------------------------------------------------------------------------------
 # pictures of the app in frames
 # ----------------------------------------------------------------------------------------------------------------
 _cache = {}
@@ -487,17 +541,20 @@ def icon_k(slide, p, kind, x, y, k=1.0, **kw):
 
 
 _states = {}
+MAP_ANCHORS = {}        # where the middle ('hub') and the southern tip ('tip') of Texas are in the last map picture, in inches from its top left
 
 
-def us_map_picture(slide, p, x, y, width, alt, nm, fill=None):
+def us_map_picture(slide, p, x, y, width, alt, nm, fill=None, branches=False):
     """A map of the United States, every state in one quiet colour (`fill`, or the mode's quiet colour) and Texas, where Bulletin started,
     in the Bulletin orange. It is one picture (see us_map.py: the real outlines of the states, because the owner said, on 2026-12-02,
     that the grid of squares it had before "looked so ai"). Returns its height in inches."""
     if not _states:
         _states.update(us_map.load_states(USMAP))
     base = fill or p.dim
-    out = os.path.join(TMP, f'us-map-{p.name}-{base}.png')
-    pw, ph = us_map.draw(_states, out, 2400, base, hot(p))
+    out = os.path.join(TMP, f'us-map-{p.name}-{base}{"-branches" if branches else ""}.png')
+    pw, ph = us_map.draw(_states, out, 2400, base, hot(p), branches=branches)
+    MAP_ANCHORS.clear()
+    MAP_ANCHORS.update({k: (ax * width / pw, ay * width / pw) for k, (ax, ay) in us_map.draw.anchors.items()})
     hh = width * ph / pw
     picture(slide, out, x, y, w=width, h=hh, alt=alt, nm=nm)
     return hh
@@ -603,7 +660,7 @@ def why_label(s, p, x, y):
 def icon(s, p, kind, x, y, c=None, bg=None):
     """A small icon about 0.8 inch tall, in the main colour, drawn from plain shapes (so Canva can edit it): a person, a map pin,
     a magnifying glass, a phone, a school, two people, a check mark, a clipboard, a speech bubble, and the three places club news
-    lives today (a flyer, a spreadsheet, a group chat), a laptop and a gear. `c` and `bg` swap the two colours, for an icon that
+    lives today (a flyer, a spreadsheet, a group chat), a laptop, a gear and a briefcase. `c` and `bg` swap the two colours, for an icon that
     sits inside a filled box (the steps on slide 6): `c` is the colour of the icon, `bg` the colour of its cut-outs."""
     c, bg = c or p.fg, bg or p.bg
     if kind == 'person':
@@ -663,6 +720,12 @@ def icon(s, p, kind, x, y, c=None, bg=None):
             t.rotation = k * 45
         oval(s, cx - 0.27, cy - 0.27, 0.54, 0.54, fill=c, nm='Icon: gear')
         oval(s, cx - 0.12, cy - 0.12, 0.24, 0.24, fill=bg, nm='Icon: gear hole')
+    elif kind == 'briefcase':
+        # a handle on top (an outline), a solid case, and a thin band across the middle with a small square clasp (both cut out in the other colour)
+        rect(s, x + 0.27, y, 0.3, 0.2, fill=None, line=c, line_w=4, radius=0.05, nm='Icon: handle')
+        rect(s, x, y + 0.14, 0.84, 0.6, fill=c, radius=0.08, nm='Icon: case')
+        rect(s, x, y + 0.38, 0.84, 0.05, fill=bg, nm='Icon: band')
+        rect(s, x + 0.36, y + 0.33, 0.12, 0.15, fill=bg, nm='Icon: clasp')
     else:
         raise ValueError(kind)
 
@@ -686,18 +749,18 @@ def v1g(s, p):
         text(s, x, y + 0.34, ws[i] + 0.2, 0.8, v, sz, p.fg, spc=-0.5, wrap=False, nm=f'Why: {v}')
         x += ws[i] + gap
 
-@variant('1H', 'paper', 'The logo, a hook in big type, and your values with icons')
+@variant('1H', 'paper', 'The logo, a hook in big type, and the slogan “Find your thing.” (no values on the slide)')
 def v1h(s, p):
+    # The owner (2026-12-02, 17:31): "remove the values from slide 1" and "make the slogan Find your thing clearer across the slides". So the
+    # three values (Convenience, Community, Future, with their icons) are off this slide (slide 6 still starts with them, and the speaker
+    # says them: see WAIVED, below) and the slogan, big, answers the hook: 98 clubs, where do you start? Find your thing.
     h = logo(s, 'ink', X0, 0.7, 9.8)
     lines = [f"{N['school']} clubs.", 'Where do you start?']
     pt = min(56, min(fit_pt(l, 11.3) for l in lines))
     text(s, X0, 0.7 + h + 0.45, 11.6, 2.0, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Hook')
-    y, colw = 5.55, 3.7
-    for i, (ic, v) in enumerate(zip(('phone', 'person', 'lens'), VALUES)):
-        x = X0 + i * (colw + 0.23)
-        rect(s, x, y, colw, 0.04, fill=p.fg, nm='Rule')
-        icon(s, p, ic, x, y + 0.32)
-        text(s, x + 0.95, y + 0.52, colw - 0.95, 0.6, v, 28, p.fg, spc=-0.3, wrap=False, nm=f'Why: {v}')
+    y = 5.55
+    rect(s, X0, y, 3 * 3.7 + 2 * 0.23, 0.04, fill=p.fg, nm='Rule')
+    text(s, X0, y + 0.3, 11.6, 1.2, SLOGAN, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Slogan')
 
 @variant('1I', 'red', 'The logo, a hook and your values, with the real app')
 def v1i(s, p):
@@ -904,6 +967,7 @@ def v3k(s, p):
 # in the Bulletin orange. 4I, 4K and 4L are kept, so a code from an older sheet still works.
 AUDIENCE = ['Middle & high', 'school students', 'building passions', 'in the US.']       # the owner's three, as one sentence
 ALT_MAP = 'A map of the United States, with Texas in orange: where Bulletin started'
+ALT_BRANCHES = 'A map of the United States with Texas in orange and thin lines branching out of Texas to cities all over the country'
 
 
 def audience_lines(p):
@@ -967,12 +1031,17 @@ def v4o(s, p):
     text(s, W - X0 - 4.5, 6.55, 4.5, 0.6, 'Phone-first.', 30, p.soft, bold=False, align='r', wrap=False, nm='Behavioral: phone-first')
 
 
-@variant('4P', 'paper', 'A real map of the United States on the left with Texas in orange, and the sentence on the right (no “Phone-first.” line)')
+@variant('4P', 'paper', 'A real map of the United States on the left with lines branching out of Texas (in orange), and the sentence on the right (no “Phone-first.” line)')
 def v4p(s, p):
     # Round 7 (2026-12-02, 13:23): "remove phone first from slide 4, 4p". So this is the picked version of slide 4 and it has no
     # "Phone-first." line: the sentence sits in the middle of the slide's height, level with the middle of the map, and the speaker says
     # the behavioral type out loud (see WAIVED, below: the directions check knows about this).
-    h = us_map_picture(s, p, 0.55, 1.7, 6.5, ALT_MAP, 'Picture: the United States, Texas in orange')
+    # Round 9 (2026-12-02, 17:31): "make slide 4 clearer that its branching out of texas". Thin orange lines now run out of Texas to cities
+    # all over the country (see us_map.py), and the word Texas sits just under the state. That is the tenth word of the slide (the
+    # ampersand is a symbol and not a word).
+    h = us_map_picture(s, p, 0.55, 1.7, 6.5, ALT_BRANCHES, 'Picture: the United States, branching out of Texas', branches=True)
+    tx, ty = MAP_ANCHORS['tip']
+    text(s, 0.55 + tx - 0.35, 1.7 + ty + 0.02, 1.8, 0.55, 'Texas', 30, hot(p), spc=-0.4, wrap=False, nm='Label: Texas')
     pt = min(50, min(fit_pt(l, 5.2) for l in AUDIENCE))
     text(s, 7.55, 1.7, 5.4, h, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, anchor='m', wrap=False, nm='Audience')
 
@@ -1060,6 +1129,8 @@ def v5n(s, p):
 # Design: the three roadblocks the directions ask for) and Website. That is 10 words, so the words under the steps that earlier rounds
 # had (Google, Classmates, Live) had to go; the notes say them out loud. The icons stay (shapes, not words). Slide 4 is big type now,
 # so the staircase is only on slide 6 (the owner liked 6K to 6M's idea: "i like the ideas").
+# Then (2026-12-02, 14:01), after opening the deck in another program: "detach the middle 2 boxes" and "the form is vertical". So the
+# steps are plain blocks with each name in its own text box on top (see stairs()), and the gap between the blocks is 0.2 inch.
 STEPS = (('Form', []), ('Feedback', []), ('Fixes', ['Name', 'Quiz', 'Design']), ('Website', []))
 STEP_ICONS = ('clipboard', 'bubble', 'gear', 'laptop')
 VALUE_ICONS = ('phone', 'person', 'lens')           # the three icons slide 1's 1H gives Convenience, Community and Future
@@ -1067,7 +1138,10 @@ VALUE_ICONS = ('phone', 'person', 'lens')           # the three icons slide 1's 
 
 def stairs(s, p, x0, vw, colw, gap, h0, dh, title_pt, sub_pt, val_pt):
     """Five blocks climbing from the bottom edge of the slide. The first one is only an outline and holds the three values; the other
-    four are filled and are the steps: each has an icon, its name, and (for Fixes) the three roadblocks under the name."""
+    four are filled and are the steps: each has an icon, its name, and (for Fixes) the three roadblocks under the name.
+    The filled blocks hold no text themselves: each name is its own text box on top of its block. When the deck was opened in another
+    program, a name inside its block was squeezed into stacked letters ("F", "or", "m") and the blocks grew into each other (the owner,
+    2026-12-02, 14:01: "detach the middle 2 boxes", "the form is vertical"). The gap between the blocks is wide enough to stay visible."""
     # the values block
     rect(s, x0, H - h0, vw, h0, fill=None, line=p.fg, line_w=3, nm='Values')
     vp = min(val_pt, min(fit_pt(v, vw - 1.25) for v in VALUES))                  # the longest value (Convenience) keeps a gap before the edge of its box
@@ -1075,30 +1149,24 @@ def stairs(s, p, x0, vw, colw, gap, h0, dh, title_pt, sub_pt, val_pt):
         yy = H - h0 + 0.4 + j * 0.8
         icon_k(s, p, ic, x0 + 0.24, yy, 0.55)
         text(s, x0 + 0.84, yy + 0.03, vw - 0.9, 0.6, v, vp, p.fg, spc=-0.3, wrap=False, nm=f'Why: {v}')
-    tp = min(title_pt, min(fit_pt(t, colw - 0.4) for t, _ in STEPS))     # the longest name (Feedback) has to fit inside its step
+    # the four names in one size, a little smaller than the block allows, so a wider font in another program still fits inside it
+    tp = min(title_pt, min(fit_pt(t, colw - 0.55) for t, _ in STEPS))
+    sp_ = min(sub_pt, tp - 2)                                                    # the three roadblocks are a little smaller than the names
     for i, (t, subs) in enumerate(STEPS):
         h = h0 + (i + 1) * dh
         x = x0 + vw + gap + i * (colw + gap)
-        sp = rect(s, x, H - h, colw, h, fill=p.fg, nm=f'Step {i + 1}: {t}')
+        rect(s, x, H - h, colw, h, fill=p.fg, nm=f'Step {i + 1}: {t}')
         icon_k(s, p, STEP_ICONS[i], x + 0.22, H - h + 0.32, 1.0, c=p.bg, bg=p.fg)
-        tf = sp.text_frame
-        tf.word_wrap = False
-        tf.vertical_anchor = MSO_ANCHOR.TOP
-        set_text(tf, [t], tp, p.bg, True, 'l', spc=-0.5)
-        tf.margin_left = Inches(0.22)
-        tf.margin_top = Inches(1.4)
-        for line in subs:
-            para = tf.add_paragraph()
-            para.alignment = PP_ALIGN.LEFT
-            para.space_before = Pt(8)
-            r = para.add_run()
-            r.text = line
-            style_run(r, sub_pt, p.bg, False)
+        ty = H - h + 1.4                                                         # where the name starts, under the icon
+        text(s, x + 0.22, ty, colw - 0.3, tp / 72 * 1.3, t, tp, p.bg, spc=-0.5, wrap=False, nm=f'Step: {t}')
+        if subs:
+            text(s, x + 0.22, ty + tp / 72 * 1.3 + 0.08, colw - 0.3, len(subs) * sp_ / 72 * 1.5, subs, sp_, p.bg, bold=False, ls=1.15, wrap=False,
+                 nm=f'Fixed: {", ".join(subs)}')
 
 
 @variant('6K', 'red', 'Your three values first, then four steps that climb, with an icon in each and the fixes inside')
 def v6k(s, p):
-    stairs(s, p, 0.4, 3.4, 2.2, 0.08, 3.2, 0.85, 40, 28, 30)
+    stairs(s, p, 0.4, 3.4, 2.08, 0.2, 3.2, 0.85, 40, 28, 30)
 
 
 @variant('6L', 'red', 'The same, with the real top matches on a much bigger laptop above the first steps (zoomed in, so you can read them)')
@@ -1106,13 +1174,13 @@ def v6l(s, p):
     # The owner (round 7, 2026-12-02): "6L but make the thing on computer easy to see". The laptop is about 40% wider than before, the
     # picture on its screen is the Home page's "Your top matches" in a smaller window (desktop-matches: 1000 by 625), so the names and
     # the match levels are about twice as big as they were, and the steps are lower so the laptop has the room.
-    stairs(s, p, 0.4, 3.4, 2.2, 0.08, 2.9, 0.6, 40, 28, 30)
+    stairs(s, p, 0.4, 3.4, 2.08, 0.2, 2.9, 0.6, 40, 28, 30)
     put(s, 'laptop', 'desktop-matches', 0.0, 0.08, 6.2, 'Bulletin on a laptop: a student’s top matches, each with a match level out of 10 and why it matched', 'Screenshot: top matches, on a laptop', screen_w=1200)
 
 
 @variant('6M', 'ink', 'White steps on Ink, with the real School page of the website on a laptop')
 def v6m(s, p):
-    stairs(s, p, 0.4, 3.4, 2.2, 0.08, 3.2, 0.85, 40, 28, 30)
+    stairs(s, p, 0.4, 3.4, 2.08, 0.2, 3.2, 0.85, 40, 28, 30)
     _, pw, ph = device('laptop', 'desktop-school', screen_w=1200)
     hh = 3.0
     put(s, 'laptop', 'desktop-school', 0.55, 0.3, hh * pw / ph, 'Bulletin on a laptop: the clubs at The Village School, each with a match level out of 10', 'Screenshot: school clubs, on a laptop', screen_w=1200)
@@ -1152,14 +1220,20 @@ def v6n(s, p):
 # fixed). No quote and no star rating is shown, because none exists in writing: the owner should ask the two reviewers for one real
 # sentence each and may then quote it. Then (21:07): "7L, but say experianced angineer": the engineer is now an "experienced engineer"
 # on every version, in the owner's own word (they know the person; the notes say to check that the engineer is fine with "experienced").
+# Then (2026-12-02, 14:04): "adding CEO of a business to slide 7"; and (17:31): "dont mention students from slide 7, change it to ceo of
+# business". So the slide shows three outside reviewers and no students: an IT professional, an experienced engineer and a CEO of
+# business (with a briefcase icon), which with Positive reviews and the web address is exactly 10 words. The classmates are only off the
+# slide: the survey and the 8 testers are still in the script and the notes, because they are how you reached customers, which the
+# directions ask (see WAIVED, below). No company is named anywhere.
 REVIEW_NOTE = ('Say who the reviewers are in your own words, and only as much as each one is okay with. Ask each of them for one sentence '
-               'you can read out, and check that the engineer is fine with “experienced”.')
+               'you can read out, and check that the engineer is fine with “experienced”. The slide says “CEO of business”: say “the CEO of a '
+               'business” out loud, and name no company. Students are not on the slide: say the survey and the classmates out loud.')
 
 
-@variant('7L', 'paper', 'Positive reviews, and from whom: classmates, an IT professional, an experienced engineer', note=REVIEW_NOTE)
+@variant('7L', 'paper', 'Positive reviews, and from whom: an IT professional, an experienced engineer, a CEO of business', note=REVIEW_NOTE)
 def v7l(s, p):
     pt, base = big(s, X0, 0.75, 10.8, 'Positive reviews', p.fg, nm='Positive reviews')
-    cols = (('people', 'Most classmates'), ('laptop', 'IT professional'), ('gear', 'Experienced engineer'))
+    cols = (('laptop', 'IT professional'), ('gear', 'Experienced engineer'), ('briefcase', 'CEO of business'))
     gap = 0.25
     colw = (W - 2 * X0 - 2 * gap) / 3
     lp = min(28, min(fit_pt(t, colw - 0.1) for _, t in cols))      # all three labels in the same size, as big as the longest one allows
@@ -1174,7 +1248,7 @@ def v7l(s, p):
 @variant('7M', 'ink', 'Positive reviews, then a check mark for each one who gave one', note=REVIEW_NOTE)
 def v7m(s, p):
     text(s, X0, 0.75, 11.5, 1.2, 'Positive reviews:', 64, p.fg, spc=-1, wrap=False, nm='Positive reviews')
-    labels = ('Most classmates', 'IT professional', 'Experienced engineer')
+    labels = ('IT professional', 'Experienced engineer', 'CEO of business')
     pt = min(54, min(fit_pt(t, 10.0) for t in labels))
     for i, t in enumerate(labels):
         y = 2.3 + i * 1.3
@@ -1186,7 +1260,7 @@ def v7m(s, p):
 @variant('7N', 'red', 'Positive reviews, who gave them, and the live site on a phone', note=REVIEW_NOTE)
 def v7n(s, p):
     text(s, X0, 1.3, 8.2, 1.2, 'Positive reviews', 60, p.fg, spc=-1, wrap=False, nm='Positive reviews')
-    text(s, X0, 2.75, 8.2, 2.4, ['Most classmates', 'IT professional', 'Experienced engineer'], 36, p.fg, bold=False, ls=1.2, wrap=False, nm='Reviewers')
+    text(s, X0, 2.75, 8.2, 2.4, ['IT professional', 'Experienced engineer', 'CEO of business'], 36, p.fg, bold=False, ls=1.2, wrap=False, nm='Reviewers')
     text(s, X0, 5.35, 8.2, 0.7, 'yourbulletin.tech', 32, p.fg, spc=-0.4, wrap=False, nm='Web address')
     rising_phone(s, 'phone-landing', 9.25, 1.6, 3.6, 'Bulletin’s front page on a phone: Find your thing, take the quiz, free for students', 'Screenshot: the front page')
 
@@ -1196,7 +1270,7 @@ def v7o(s, p):
     lines = ['Positive', 'reviews.']
     pt = min(120, min(fit_pt(l, 7.5) for l in lines))
     text(s, X0, 0.8, 11.5, 3.6, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Positive reviews')
-    labels = ('Most classmates', 'IT professional', 'Experienced engineer')
+    labels = ('IT professional', 'Experienced engineer', 'CEO of business')
     cp = 26
     while cp > 16 and sum(measure(t, cp) + 0.6 for t in labels) + 0.25 * 2 > W - 2 * X0:       # the three tags have to fit in one row
         cp -= 1
@@ -1318,7 +1392,8 @@ REQUIRE = {
     # slide 7: "How have you reached out to potential customers? How have you made your product ... available ...? How have you
     # communicated with your customers?" (and the owner's wish, 2026-12-01: positive reviews from students, an IT professional and an experienced engineer)
     7: [('who you reached out to: students', 'classmates|students'), ('who reviewed it: an IT professional', 'it professional'),
-        ('who reviewed it: an experienced engineer', 'engineer'), ('how people get it', 'yourbulletin.tech'), ('the feedback is positive', 'positive')],
+        ('who reviewed it: an experienced engineer', 'engineer'), ('who reviewed it: a CEO of a business', 'ceo of business'),
+        ('how people get it', 'yourbulletin.tech'), ('the feedback is positive', 'positive')],
     # slide 8: "The Ask": what you need + why you need it + what it will accomplish (all three are on every version; the owner, 2026-12-02:
     # "partner with village & nearby schools")
     8: [('what you need: Village', 'village'), ('what you need: nearby schools', 'nearby schools'),
@@ -1329,7 +1404,15 @@ REQUIRE = {
 # does not hide this: it prints it each time it runs, and the speaker notes of the version say what to say instead.
 #   4P: "remove phone first from slide 4, 4p" (the owner, Wed 2026-12-02, 13:23 Central). The slide shows who (middle and high school
 #   students), where (in the US) and why (building passions); the behavioral type (phone-first) is said out loud.
-WAIVED = {'4P': ('behavioral: phone-first',)}
+#   1H: "remove the values from slide 1" (the owner, 17:31). The slide has the logo, the hook and the slogan; the directions say slide 1
+#   should include your why, so the three values (Convenience, Community, Future) are said out loud, right after what Bulletin does, and
+#   they are the first thing on slide 6.
+#   7L to 7O: "dont mention students from slide 7, change it to ceo of business" (17:31). The slide shows the three outside reviewers; the
+#   survey and the classmates who tried it are said out loud.
+WAIVED = {'4P': ('behavioral: phone-first',),
+          '1H': ('your why: convenience', 'your why: community', 'your why: future'),
+          '7L': ('who you reached out to: students',), '7M': ('who you reached out to: students',),
+          '7N': ('who you reached out to: students',), '7O': ('who you reached out to: students',)}
 
 # ----------------------------------------------------------------------------------------------------------------
 # build: every version in order, or only the picked ones
@@ -1346,6 +1429,8 @@ for vid in order:
     mode = MODE_OVERRIDE.get(vid, v['mode'])
     s = new_slide(PAL[mode])
     v['build'](s, PAL[mode])
+    if v['n'] != 1:
+        tag(s, mode, v['n'])                 # the slogan lockup in the corner (slide 1 has the slogan as big text): see tag(), above
     note = FINAL_NOTES[v['key']] if FINAL_NOTES else NOTES.get(v['key'], '') + (f'\nTHIS VERSION: {v["note"]}' if v['note'] else '')
     s.notes_slide.notes_text_frame.text = (f'VERSION {vid}: {v["why"]} ({mode}). Pick one version per slide.\n\n' if not args.pick else '') + note
     # "screens": the slide shows a real picture of the app (the pictures are named "Screenshot: ...")

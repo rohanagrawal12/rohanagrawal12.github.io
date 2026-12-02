@@ -124,7 +124,7 @@ are"); across the deck all three show. The one exception is the small touch of t
 shows a real picture of the app is marked "real screens" on the pick sheet (1I, 3G, 3H, 3J, 3K, 4K, 5G, 5I, 5L, 5M, 5N, 6L, 6M, 7N,
 8D, 8G, 8J): those are also the plan B when the school Wi-Fi blocks the site.
 
-**Where things stand (2026-12-02, after round 7).** Round 1 picks (Mon 21:13): 1A, 2B, 3C, 4A, 5C, 6C, 8C and 9A, and "for slide 7 say
+**Where things stand (2026-12-02, after round 9).** Round 1 picks (Mon 21:13): 1A, 2B, 3C, 4A, 5C, 6C, 8C and 9A, and "for slide 7 say
 that customers have postive feedabck". Round 2 (Tue morning) added versions and the extra How it started slide. Round 3 (Tue
 19:07 and 19:15: "each slide has to be the exact format of what is in the directions" and "still give options for every single
 slide") made the deck exactly 8 slides in the order of the directions. Round 4 (Tue 20:02) set 1H and 3H and asked for the
@@ -161,6 +161,36 @@ version could be built; an optional step (`pitch-sheetpic`) asks for a real scre
 2 (see above); and an optional decision (`quiz-middle`) about middle school and the quiz (see Slide 4 above). The deck is due
 Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
 
+**Round 9 (Wed 2026-12-02, 14:00 to evening): the last fixes before handing in.** The owner wrote from 14:01 to 14:07 that slide
+6's middle boxes looked joined and "Form" ran down its box one letter at a time (after importing the deck), to keep the script as
+it was with the questions at the bottom, to add "CEO of a business" to slide 7, to say that in the future Bulletin can help people
+find jobs, and to make the script easy to paste into speaker notes; and at 17:31: "make slide 4 clearer that its branching out of
+texas. make the slogan "Find your thing" clearer across the slides. remove the values from slide 1.dont mention students from slide
+7, change it to ceo of business. mkae it so in my pitch, what bulletin does comes before explaining good things about it." The
+final picks stay 1H, 2K, 3H, 4P, 5G, 6L, 7L, 8D. Changes in `make_deck.py` and `us_map.py`: **slide 6** (`stairs()`): each step is
+a block with no text in it, its name is a separate one-line text box (`wrap=False`), the roadblock words (Name, Quiz, Design) have
+their own box and the blocks are 0.2 inch apart, because text inside a shape was squeezed into stacked letters and the shapes ran
+into each other when Canva imported the file (only LibreOffice's preview could be looked at here, not Canva). **Slide 4** (4P):
+thin orange curved lines run from the middle of Texas to eight cities (`us_map.draw(..., branches=True)`: Seattle, San Francisco,
+Denver, Minneapolis, Chicago, New York, Atlanta and Orlando, which are only examples, not partners) and the word "Texas" sits under
+the state. **The slogan:** `tag()` adds a small logo with "Find your thing." (a picture made by `tag_png()` in the colour that fits
+the slide, `parts/tag-*.png`) to slides 2 to 8, bottom left on slide 2 and top right on the others; slide 1 has the slogan as big
+type under the hook. It is a picture so that the 10-word limit keeps its meaning; a strict reader could count it as 3 words, and
+then the `tag()` call in the build loop is the one line to remove. **Slide 1** (1H): the values and their icons are off the slide,
+so `WAIVED` holds 1H's three "your why" lines (the directions ask slide 1 to include your why: the speaker says the three values
+right after what Bulletin does, and slide 6 starts with them). **Slide 7** (7L to 7O): the classmates column became "CEO of
+business" (a briefcase, new in `icon()`), so the slide shows three outside reviewers and no students; `WAIVED` holds their "who you
+reached out to: students" line and `REQUIRE[7]` now asks for the CEO. The survey and the classmates are said out loud. **Notes and
+script:** `notes_final.json` slides 1, 4, 7 and 8 were rewritten (slide 1: the hook, then what Bulletin does, then the why; slide 8
+ends its ask with "And in the future, we can help people find jobs, too.", said as a plan, because Bulletin lists no jobs today and
+no slide says so). The script document's "Final script" tab was edited in place, not rewritten (about 695 spoken words, about 5
+minutes, about 4 with the cut list; a Q&A row "Will Bulletin help people find jobs?"), and `Bulletin-speaker-notes.txt` (plain
+text, one block per slide, made from the same lines) was sent with the deck. Words per slide: 9, 9, 8, 10 (+1 symbol), 10, 10, 10,
+10 (+1 symbol); the directions check passes with 4P, 1H and 7L to 7O waived on the owner's word; all eight slides were looked at in
+the PDF. Honest flags: slide 6 is checked only in LibreOffice's preview; the slogan picture is a judgment call; the CEO is on slide
+7 as a positive review on the owner's word only, so the owner has to ask for permission and one real sentence first (no name,
+employer or company anywhere: this repository is public); the slide 4 cities are examples.
+
 ## What each file is
 
 - `make_shots.py` takes real pictures of the app (phone size and computer size) with a headless browser. The page runs on a
@@ -180,6 +210,8 @@ Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
   repository works once the repository is attached with `add_repo`). Give its path to the deck with `--usmap`, or save it as
   `tools/deck/us-10m.json` (the default). `python3 -I tools/deck/us_map.py us-10m.json out.png` draws a test picture of the map
   on its own. Without the file, building the versions that need it (4M to 4P) stops with a plain message that says where to get it.
+  `draw(..., branches=True)` (used by 4P) also draws thin curved lines in the Bulletin orange from the middle of Texas to eight
+  cities, each ending in a dot, and leaves the place of Texas's southern tip in `draw.anchors`, so the word Texas can go under it.
 - `mockups.py` puts a picture into a phone frame or a laptop frame (a soft shadow is part of the picture), so the frames
   look the same in Canva, Google Slides and PowerPoint. `paper()` makes a picture lie a little crooked with a soft shadow, like
   a sheet of paper on a desk (slide 2).
@@ -217,6 +249,7 @@ Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
   versions named in its `_picks` (1H, 2K, 3H, 4P, 5G, 6L, 7L, 8D), with nothing about other versions. `make_deck.py --notes
   notes_final.json` uses them instead of `notes.json`, and stops if `--pick` is not the same list. Change a pick and these notes
   have to be rewritten, or the deck has to be built without `--notes` (then it gets the notes of all the versions).
+  Round 9 rewrote its slides 1, 4, 7 and 8 (see Round 9 above); `notes.json` got the same slide 7 and slide 8 text.
 - `img/` has `logo-tile.png`, which nothing uses now (the slides draw the logo from `assets/bulletin-logo.svg`, recoloured for
   each background). The QR code was removed on 2026-11-30: the owner said "if its a link to bulletin, remove it nobody will
   have phones".
@@ -285,17 +318,19 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    old slide too and are in no speaker note now. The school count that the slide 4 notes give ("about 40,000 US schools and colleges":
    33,760 high schools and 6,737 colleges) comes from the app's own school lists (`data/schools/README.md`). Check any of them
    against the survey sheet and the sources in the script document before changing or reusing it.
-5. **Honest status.** The partnership is an ask, not a deal. "Positive feedback" on slide 7 means what the owner's notes say:
-   most of the 8 testers liked the phone design and the quiz, the top complaint was the quiz length (so it was shortened),
-   and 63% of the 19 surveyed (12) said Bulletin would help. No percentage, quote, count or logo that cannot be shown is ever
-   put on a slide, and the Admin page is never shown with made-up numbers. Slide 8 is an ask for partnerships with Village and
-   nearby schools, not a deal: no school has agreed, and nobody is asked for money; its last two lines, "Reach more students."
-   and "Build passions.", say why a partnership is wanted and what it would do, not a promise of a number. Slide 7 says
-   "Positive reviews" and then who gave them: most classmates (the 8 testers), an IT professional and an experienced engineer
-   (two outside people who looked at the site and said it was good). It names neither person nor
-   an employer, and neither does anything in this repository (it is public). The owner has to ask both for permission and for
-   one real sentence each (to-do task `pitch-reviewers`) before the speaker says more than that. There are no QR posters: they
-   are not planned.
+5. **Honest status.** The partnership is an ask, not a deal. Slide 5 says "84% say Bulletin could help": that is 16 of the 19
+   students who answered (12 said yes and 4 said maybe), so the speaker says "of the 19 students I asked"; the plain yeses are 12
+   of 19, 63%. Slide 2's 11 of 16 counts 3 who said "sometimes". "Positive reviews" on slide 7 means what the people said: the
+   slide names three outside reviewers (an IT professional, an experienced engineer and a CEO of business) and no students; the
+   speaker also says the 19 surveyed and the 8 classmates who tried the prototype (most liked the phone design and the quiz, the
+   top complaint was the quiz length, so it was shortened). The slide names neither a person nor an employer or a company, and
+   neither does anything in this repository (it is public). The owner has to ask all three for permission and for one real sentence
+   each (to-do task `pitch-reviewers`) before the speaker says more than that. No percentage, quote, count or logo that cannot be
+   shown is ever put on a slide, and the Admin page is never shown with made-up numbers. Slide 8 is an ask for partnerships with
+   Village and nearby schools, not a deal: no school has agreed, and nobody is asked for money; its last two lines, "Reach more
+   students." and "Build passions.", say why a partnership is wanted and what it would do, not a promise of a number. "In the
+   future, we can help people find jobs" (said on slide 8, on no slide) is a plan: Bulletin lists no jobs today, so it is always
+   said as "in the future". There are no QR posters: they are not planned.
 6. **Canva friendly.** The script ends with a check: no grouped objects, nothing off the slide, every picture has a
    description (alt text).
 7. **Every version answers what its slide asks, and the deck is exactly 8 slides.** `REQUIRE` in `make_deck.py` has, for each
@@ -303,9 +338,10 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    why you need it, what it will accomplish). The script prints "directions check" and ends with a loud line if a version
    leaves one out, and a deck made with `--pick` has to be slides 1 to 8, one each, in order. When you add or change a
    version, add its words so the check still means something, and keep the pick sheet's `JOBS` lists (in
-   `make_picksheet.py`) in step. The one exception is `WAIVED` in `make_deck.py`: a line the owner asked to leave off a version
-   (4P has no "Phone-first.", on the owner's word of 2026-12-02 at 13:23). The check prints every waived line each time it runs, so
-   nobody mistakes it for a mistake; do not add to it without the owner asking.
+   `make_picksheet.py`) in step. The one exception is `WAIVED` in `make_deck.py`: a line the owner asked to leave off a version (4P
+   has no "Phone-first.", on the owner's word of 2026-12-02 at 13:23; 1H has no values and 7L to 7O no students, on the owner's
+   word of 17:31 the same day). The check prints every waived line each time it runs, so nobody mistakes it for a mistake; do not
+   add to it without the owner asking.
 8. **Orange is the owner's exception, on slides 2 to 5 only.** The owner asked for "a touch of orange somewhere" in slides 2 to
    5 and then said "Make the orange match with the bulletin orange", so the orange (`ORANGE_PAPER` and `ORANGE_INK` in
    `make_deck.py`) is the red-orange of the logo's "your match" tile: Pin Red, D6452F. (The first try, D9650F on Paper and F28C28

@@ -29,6 +29,12 @@ import json, math, os, sys
 from PIL import Image, ImageChops, ImageDraw
 
 TEXAS, ALASKA, HAWAII = 48, 2, 15
+# The lines that branch out of Texas on slide 4 (the owner, 2026-12-02, 17:31: "make slide 4 clearer that its branching out of texas"):
+# they start in the middle of Texas and end in a city far away in each direction (Seattle, San Francisco, Denver, Minneapolis, Chicago,
+# New York, Atlanta and Orlando), as (longitude, latitude).
+HUB = (-99.3, 31.3)
+REACH = ((-122.3, 47.6), (-122.4, 37.8), (-105.0, 39.7), (-93.3, 45.0), (-87.6, 41.9), (-74.0, 40.7), (-84.4, 33.7), (-81.4, 28.5))
+TEXAS_TIP = (-97.4, 25.9)                   # the southern tip of Texas: the word Texas goes just under it
 LEFT_OUT = (72, 78)                         # Puerto Rico and the Virgin Islands
 ASPECT = 0.91 / 0.476                       # width / height of the whole map with its two boxes (from d3's geoAlbersUsa)
 
@@ -117,10 +123,13 @@ def _hex(c):
     return tuple(int(c.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def draw(states, out, width_px, fill, hot, hot_id=TEXAS, line_frac=0.0016, ss=3):
+def draw(states, out, width_px, fill, hot, hot_id=TEXAS, line_frac=0.0016, ss=3, branches=False):
     """Draws the map into the PNG file `out`, about `width_px` pixels wide (it is cut to the shapes, so the height follows from them),
     and returns (width, height) in pixels. `fill` is the colour of the states and `hot` the colour of the state `hot_id`, both as
-    'RRGGBB'. `line_frac` is the width of the lines between the states as a share of the width of the picture."""
+    'RRGGBB'. `line_frac` is the width of the lines between the states as a share of the width of the picture. With `branches`, thin
+    curved lines in the `hot` colour run from the middle of Texas to the cities in REACH, each ending in a dot (a map that shows Bulletin
+    branching out of Texas). The places of the middle and the southern tip of Texas, in pixels of the finished picture, are left in
+    draw.anchors (a dict) for whoever puts words next to them."""
     W = width_px * ss
     k = W / 0.91                                    # the whole map (with Alaska and Hawaii) is 0.91 k wide and 0.476 k tall
     tx, ty = W / 2, 0.238 * k
@@ -150,9 +159,33 @@ def draw(states, out, width_px, fill, hot, hot_id=TEXAS, line_frac=0.0016, ss=3)
         body.paste(Image.new('RGBA', (W, H), (colour_hot if sid == hot_id else colour) + (255,)), (0, 0), mask)
         lines = ImageChops.lighter(lines, edge)
     body.putalpha(ImageChops.multiply(body.split()[3], ImageChops.invert(lines)))     # the lines are cut out (see-through)
+    f48 = proj['lower48'][0]
+    hub = f48(*HUB)
+    if branches:
+        layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(layer)
+        lwb = max(2, int(round(width_px * 0.0046 * ss)))      # how thick the branches are
+        rad = int(round(width_px * 0.0072 * ss))              # how big the dot at the end of each one is
+        for lon, lat in REACH:
+            end = f48(lon, lat)
+            dx, dy = end[0] - hub[0], end[1] - hub[1]
+            L = math.hypot(dx, dy)
+            nx, ny = dy / L, -dx / L                          # to one side of the line; every branch bends the same way, so none cross
+            ctrl = ((hub[0] + end[0]) / 2 + nx * 0.10 * L, (hub[1] + end[1]) / 2 + ny * 0.10 * L)
+            pts = []
+            for i in range(81):                               # a gentle curve (a quadratic Bezier) from the middle of Texas to the city
+                t = i / 80.0
+                pts.append(((1 - t) ** 2 * hub[0] + 2 * (1 - t) * t * ctrl[0] + t * t * end[0],
+                            (1 - t) ** 2 * hub[1] + 2 * (1 - t) * t * ctrl[1] + t * t * end[1]))
+            ld.line(pts, fill=colour_hot + (255,), width=lwb, joint='curve')
+            ld.ellipse((end[0] - rad, end[1] - rad, end[0] + rad, end[1] + rad), fill=colour_hot + (255,))
+        body = Image.alpha_composite(body, layer)
     final = body.resize((W // ss, H // ss), Image.LANCZOS)
-    final = final.crop(final.getbbox())              # no empty edge: the picture is exactly as big as the map
+    bb = final.getbbox()
+    final = final.crop(bb)                           # no empty edge: the picture is exactly as big as the map
     final.save(out)
+    tip = f48(*TEXAS_TIP)
+    draw.anchors = {'hub': (hub[0] / ss - bb[0], hub[1] / ss - bb[1]), 'tip': (tip[0] / ss - bb[0], tip[1] / ss - bb[1])}
     return final.size
 
 
