@@ -63,10 +63,12 @@ change; the codes carry on, so a code is never used for two slides):
   names), because the school's "VHS Orgs spreadsheet" is not in the workspace. The notes tell the speaker to say "a club list
   like this one". A real screenshot with the teachers' names and emails hidden (to-do task `pitch-sheetpic`) replaces it: save it
   as `news-sheet.png` in the news folder and build again.
-- **Orange** ("in slides 2-5, there could be a touch of orange somewhere"): a small touch of orange on slides 2 to 5 only (the 11
-  in "11 of 16", a bar, the full stops of slide 3, one square on a map). It is not one of the three brand colours, so it is one
-  setting to take out (`ORANGE_PAPER` and `ORANGE_INK` in `make_deck.py`: set both to `None`), or one version can be turned red
-  with `--mode`. See rule 8.
+- **Orange** ("in slides 2-5, there could be a touch of orange somewhere"; then, at 09:24, "Make the orange match with the bulletin
+  orange"): a small touch of orange on slides 2 to 5 only (the 11 in "11 of 16", a bar, the full stops of slide 3, one square on a
+  map). The Bulletin orange is the red-orange of the logo's "your match" tile, which is Pin Red (D6452F): the first try used a
+  different orange (D9650F on Paper, F28C28 on Ink) that did not match the logo, so the touch is Pin Red itself now. On an Ink or
+  Paper slide that touch is not counted as a third colour. It is one setting to take out (`ORANGE_PAPER` and `ORANGE_INK` in
+  `make_deck.py`: set both to `None`), or one version can be turned red with `--mode`. See rule 8.
 - **Slide 3** (3G to 3K): the same versions, with every full stop in orange.
 - **Slide 4** (4I to 4L): the owner's words, "Middle & high school students building passions in the US." 4I is the words in
   big type, 4J adds a map of the US with Texas in orange, 4K the school search on a phone that finds schools all over the US,
@@ -88,7 +90,7 @@ owner has seen or picked, are still exactly what they saw.
 
 Each version has a colour mode: `paper` (Ink on Paper), `ink` (white on Ink) or `red` (white on Pin Red). A slide uses **two**
 of the three brand colours, never all three ("i dont need all 3 colors on every slide, as long as its clear what the colors
-are"); across the deck all three show. The owner can ask for a colour change on any version (`--mode 3G=ink`). A version that
+are"); across the deck all three show. The one exception is the small touch of the Bulletin orange on slides 2 to 5 (rule 8). The owner can ask for a colour change on any version (`--mode 3G=ink`). A version that
 shows a real picture of the app is marked "real screens" on the pick sheet (1I, 3G, 3H, 3J, 3K, 4K, 5G, 5I, 5L, 5M, 5N, 6L, 6M, 7N,
 8D, 8G, 8J): those are also the plan B when the school Wi-Fi blocks the site.
 
@@ -100,7 +102,9 @@ newsletter pictures, a new slide 5 and slide 7's positive reviews; round 5 (Tue 
 5, 6, 7 and 8 (percents, "experienced engineer", "Village, nearby schools"); the owner set 7L there too. **Round 6 (Wed 07:32)**
 answered the message above with the changes listed above. Sent that morning: the pick sheet
 `Bulletin-slide-pick-sheet-round-6.pdf` (page 1 says what changed and shows the two slides that are set, 1H and 7L; one page
-for each of slides 2, 3, 4, 5, 6 and 8) and a draft deck `Bulletin-pitch-deck-draft-5.pptx` with a PDF copy, built with
+for each of slides 2, 3, 4, 5, 6 and 8) and a draft deck `Bulletin-pitch-deck-draft-5.pptx` with a PDF copy (sent again as `Bulletin-slide-pick-sheet-round-6b.pdf` and
+`Bulletin-pitch-deck-draft-5b.pptx` after the owner's 09:24 message about the orange: same picks and words, only the touch of
+orange changed), built with
 `--pick 1H,2K,3H,4K,5L,6L,7L,8D` (1H, 3H, 7L and 8D are the owner's picks, with 8D's words changed as asked; 2K, 4K, 5L and 6L
 are Claude's guesses; the slides have 9, 9, 8, 10, 8, 10, 9 and 10 words). **Waiting for the owner's answer** (for example "2K,
 4J, 5L, 6N, 8D", "keep the draft", "make 7L ink" or "no orange"). Then: build the final deck with their picks
@@ -232,12 +236,15 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    leaves one out, and a deck made with `--pick` has to be slides 1 to 8, one each, in order. When you add or change a
    version, add its words so the check still means something, and keep the pick sheet's `JOBS` lists (in
    `make_picksheet.py`) in step.
-8. **Orange is the owner's exception, on slides 2 to 5 only.** Orange (`ORANGE_PAPER` D9650F on Paper and white slides,
-   `ORANGE_INK` F28C28 on Ink slides) is not one of the brand colours: the owner asked for "a touch of orange somewhere" in
-   slides 2 to 5. A version of slides 2 to 5 has to have a touch of it, a version of any other slide has none, orange is never
-   used on a Pin Red slide, and it is never more than 12% of a slide. The script prints each slide's orange share and fails a
-   version that breaks one of these. To remove it, set both constants to `None` (and the check that wants a touch of orange
-   goes with them), or turn a version red with `--mode`.
+8. **Orange is the owner's exception, on slides 2 to 5 only.** The owner asked for "a touch of orange somewhere" in slides 2 to
+   5 and then said "Make the orange match with the bulletin orange", so the orange (`ORANGE_PAPER` and `ORANGE_INK` in
+   `make_deck.py`) is the red-orange of the logo's "your match" tile: Pin Red, D6452F. (The first try, D9650F on Paper and F28C28
+   on Ink, did not match the logo.) A Pin Red touch on an Ink or Paper slide is the one thing rule 1 does not count as a third
+   colour. A version of slides 2 to 5 has to have a touch of it, a version of any other slide has none, it is never used on a Pin
+   Red slide (there the red is the background), and it is never more than 12% of a slide. It is only used for big type and
+   shapes: Pin Red on Ink or Paper is about 4:1, enough for large type but not for small words. The script prints each slide's
+   orange share and fails a version that breaks one of these. To remove it, set both constants to `None` (the check that wants a
+   touch of orange then switches itself off), or turn a version red with `--mode`.
 
 ## Canva
 

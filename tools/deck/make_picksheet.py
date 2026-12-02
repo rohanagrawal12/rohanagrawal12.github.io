@@ -91,7 +91,7 @@ JOBS = {
     2: ('The problem', ['The problem you found: opportunities are scattered', 'How you know it is real: the survey (11 of 16)'],
         'Every version shows the spreadsheet and the school newsletter, as you asked. The flyers and the sentence are from your school’s newsletter (no names, emails or QR codes). The spreadsheet is drawn from your club list: it is not a screenshot of the school’s own sheet.'),
     3: ('The solution', ['How Bulletin works', 'How it meets the need', 'What it is worth to a student'],
-        'No new ideas here, only orange full stops. 3G and 3K were Pin Red and are now Ink and Paper, because orange does not go on red.'),
+        'No new ideas here, only orange full stops. 3G and 3K were Pin Red and are now Ink and Paper, because the orange touch would vanish on a red slide.'),
     4: ('Who it is for', ['Demographic: who they are', 'Geographic: where they are', 'Psychographic: what they care about',
                           'Behavioral: what they do'],
         'You asked for: middle and high school students, building their passions, in the US. 4L puts the four type names on the slide. 4I to 4K are the sentence, and you say the four names out loud.'),
@@ -147,9 +147,9 @@ def colors_block(d, y):
         d.rectangle((x, y, x + sw, y + sw), fill=col, outline=FOG if col == PAPER else col, width=3)
         d.text((x, y + sw + 16), name, font=font(30, True), fill=INK)
     y += sw + 80
-    return paragraphs(d, y, ['No slide uses all three. Each uses two, so nothing is crowded.',
+    return paragraphs(d, y, ['Each slide uses two of your three colors, so nothing is crowded. The one exception is the small touch of orange on slides 2 to 5.',
                              'Across the deck you see all three, so the brand is clear.',
-                             'Orange is only a small touch on slides 2 to 5, because you asked for it. It is not one of your three colors: say “no orange” and it goes.',
+                             'The orange is the Bulletin orange: the red-orange of your logo’s “your match” tile, so it matches your logo and the red slides. It is only a small touch, because you asked for one. Say “no orange” and it goes.',
                              'Want a color changed? Say so, like: make 7L ink.',
                              'Versions that say “real screens” show the real app.'])
 
@@ -159,10 +159,12 @@ def colors_block(d, y):
 # (Round 6, 2026-12-02 07:32 Central: slide 2 says "opportunities are scattered" with pictures of the spreadsheet and the newsletter, a touch of
 # orange on slides 2 to 5, an image on slide 5, new words on slide 4 (middle & high school students building passions in the US) that
 # do not look like slide 6, "Village & nearby schools" on slide 8, and slide 6 starting with the three values, then Form, Feedback, Fixes,
-# Website.)
+# Website. Then, 09:24: "Make the orange match with the bulletin orange": the touch of orange is now Pin Red, the red-orange of the logo,
+# and the sheet and the draft were sent again as 6b and 5b.)
 CHANGED = [
+    'New in this version (6b): the orange now matches the Bulletin orange of your logo. Nothing else changed since the first round 6 sheet.',
     'Slide 2: it now says “Opportunities are scattered.” and the pictures lie around the slide like papers on a desk: a spreadsheet of clubs, two flyers and the sentence from your school’s newsletter. “11 of 16 surveyed students struggle.” is under it. The spreadsheet is drawn from your club list, not a screenshot of the school’s own sheet: send me a screenshot (teacher names and emails hidden) and I will swap it in.',
-    'Orange: a small touch of orange on slides 2 to 5 (a number, a bar, the full stops, one square on a map). It is not one of your three colors, so say “no orange” if you would rather not have it.',
+    'Orange: a small touch on slides 2 to 5 (a number, a bar, the full stops, one square on a map). It is the Bulletin orange, the red-orange of your logo’s “your match” tile, so it matches your logo and the red slides. Say “no orange” if you would rather not have it.',
     'Slide 3: only the orange full stops are new. 3H is still your pick.',
     'Slide 4: new words, in yours: “Middle & high school students building passions in the US.” 4L is new and names the four types. None of them looks like slide 6 now.',
     'Slide 5: every version has a picture now (the real app, or the school’s service hours banner). 5N is new: the website on a laptop.',

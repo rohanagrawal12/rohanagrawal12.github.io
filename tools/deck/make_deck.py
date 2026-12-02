@@ -36,9 +36,11 @@ different slides: 2K to 2N, 3G to 3K, 4I to 4L, 5G to 5N (5G, 5H and 5I are rewr
     the school's own "VHS Orgs spreadsheet" is not in the workspace (a real screenshot with the teachers' names and emails hidden can
     replace news-sheet.png);
   - "in slides 2-5, there could be a touch of orange somewhere": slides 2 to 5 have a small touch of orange (ORANGE_PAPER and
-    ORANGE_INK above), never on a Pin Red slide and never more than 12% of a slide; the checker fails a slide 2 to 5 version that has
-    no touch of orange, and any version that has orange outside slides 2 to 5 or too much. Orange is not one of the three brand
-    colours, so it is one setting to turn off (set both to None), or one version can be turned red with --mode;
+    ORANGE_INK below), never on a Pin Red slide and never more than 12% of a slide; the checker fails a slide 2 to 5 version that has
+    no touch of orange, and any version that has orange outside slides 2 to 5 or too much. "Make the orange match with the bulletin
+    orange" (09:24): the orange is the Bulletin orange, the red-orange of the logo's "your match" tile (Pin Red, D6452F). On an Ink
+    or Paper slide that touch is not counted as a third colour. It is one setting to turn off (set both to None), or one version can
+    be turned red with --mode;
   - slide 3 puts every full stop in orange, and every version of slide 5 has a real picture of the app (or of the school's service
     hours banner);
   - slide 4 is the target audience in the owner's words: "Middle & high school students building passions in the US." (four lines,
@@ -106,10 +108,13 @@ MODE_OVERRIDE = dict((x.split('=')[0].strip().upper(), x.split('=')[1].strip().l
 
 # the brand colours (docs/brand.md), plus white
 INK, GRAY, FOG, PAPER, RED, WHITE = '111113', '6B6B72', 'E1E1E4', 'F3F3F4', 'D6452F', 'FFFFFF'
-# The owner (2026-12-02): "in slides 2-5, there could be a touch of orange somewhere". Orange is not one of the three brand colours, so it
-# is only a touch (a number, a bar, a few dots), only on slides 2 to 5, and never on a Pin Red slide (orange on red clashes). It is a
-# little darker on Paper (so it still shows) and a little lighter on Ink. To take it out of the whole deck: set both to None.
-ORANGE_PAPER, ORANGE_INK = 'D9650F', 'F28C28'
+# The owner (2026-12-02): "in slides 2-5, there could be a touch of orange somewhere", and then (09:24) "Make the orange match with the
+# bulletin orange". The Bulletin orange is the red-orange of the logo's "your match" tile, which is Pin Red (D6452F): the owner calls that
+# colour orange, so the touch on slides 2 to 5 is Pin Red itself. (The first try used a different orange, D9650F on Paper and F28C28 on
+# Ink, and it did not match the logo.) It is only a touch (a number, a bar, a few dots), only on slides 2 to 5, and never on a Pin Red
+# slide (red on red would vanish). Pin Red on Ink or Paper is about 4:1, which is fine for the big type and the shapes it is used for
+# (3:1 is the limit for large type), so it is never used for small words. To take the touch out of the whole deck: set both to None.
+ORANGE_PAPER, ORANGE_INK = RED, RED
 ORANGE_SLIDES = (2, 3, 4, 5)
 FONT = 'Inter'
 W, H = 13.333, 7.5  # slide size in inches (16:9)
@@ -1307,9 +1312,12 @@ GRAYS = ('4F4F56', 'C4C4CA', '4A4A50', 'C9C9CE')
 PML = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
 
 
-def orange_share(sl):
+def orange_share(sl, mode):
     """About how much of the slide is orange, as a share of its area: filled shapes count their whole box, orange letters count about
-    half of each letter's box. (The touch of orange has to stay a touch.)"""
+    half of each letter's box. (The touch of orange has to stay a touch.) The orange is Pin Red, so on a Pin Red slide, where the red is
+    the background and not a touch, there is none."""
+    if mode == 'red':
+        return 0.0
     area = 0.0
     for sp in sl.shapes:
         if sp.shape_type == 13:
@@ -1342,13 +1350,15 @@ for b, sl in zip(built, prs.slides):
     for sp in sl.shapes:
         if sp.shape_type != 13:
             used |= {e.get('val') for e in sp._element.iter(ns + 'srgbClr')}
-    fams = {FAMILY[c] for c in used if c in FAMILY}
-    orange = [c for c in used if c in ORANGES]
+    # The touch of orange is Pin Red (the Bulletin orange), so on an Ink or Paper slide a Pin Red shape or word is that touch and is not
+    # counted as a third colour; on a Pin Red slide the red is the background and counts as one of the two colours.
+    orange = [c for c in used if c in ORANGES] if b['mode'] != 'red' else []
+    fams = {FAMILY[c] for c in used if c in FAMILY and (b['mode'] == 'red' or c not in ORANGES)}
     bad = [c for c in used if c not in FAMILY and c not in ORANGES and c not in GRAYS]
-    share = orange_share(sl)
+    share = orange_share(sl, b['mode'])
     flag = ''
     # the touch of orange: on slides 2 to 5 (Ink and Paper versions) and nowhere else, and only a touch
-    if b['n'] in ORANGE_SLIDES and b['mode'] != 'red' and not orange:
+    if ORANGES and b['n'] in ORANGE_SLIDES and b['mode'] != 'red' and not orange:
         flag += '  <-- NO TOUCH OF ORANGE'
         OK = False
     if orange and (b['n'] not in ORANGE_SLIDES or b['mode'] == 'red'):
