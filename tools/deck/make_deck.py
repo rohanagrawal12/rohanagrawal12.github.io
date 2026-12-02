@@ -70,13 +70,16 @@ professional, an experienced engineer), only in words the owner's own notes supp
     python3 tools/deck/make_news_crops.py --orgs A.png --flyers B.png --hours C.png --out tools/deck/news   # the school newsletter pictures
     python3 -I tools/deck/make_sheet_picture.py --xlsx Opportunity_List_for_Developer.xlsx --out tools/deck/news   # the spreadsheet picture (slide 2)
     python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news   # every version, to choose from
-    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --usmap us-10m.json --pick 1H,2K,3H,4M,5G,6L,7L,8D
+    python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --usmap us-10m.json --pick 1H,2K,3H,4P,5G,6L,7L,8D --notes tools/deck/notes_final.json   # the final deck
     # (add --mode 7L=ink,6L=paper to change the colour of a version; --shots DIR says where the pictures of the app are; --news DIR
     #  where the newsletter pictures are: they are the school's, so they are never committed)
 
 Then make the PDF pick sheet and look at it:  python3 tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx
 (add --draft 1H,2K,... to tag the versions that are in the draft deck; --slides, --skip and --locked leave out what is already chosen). The speaker notes come from notes.json (one entry for
 each slide number, "1" to "8"), plus an optional one-line `note=` that a version can add (2K to 2N, 5G to 5N, 7L to 7O, 8D and 8J do).
+For the final deck, --notes tools/deck/notes_final.json puts notes written for exactly the picked versions in their place (it refuses a
+--pick that is not the one named in the file). WAIVED lists the lines of the directions that the owner asked to leave off a version
+(4P has no "Phone-first." line): the check prints them each time instead of hiding them.
 Everything on a slide is a plain text box, shape or picture, so every word and colour can be edited in Canva. There are no
 charts or grouped objects (Canva turns those into flat pictures or skips them). The phone and laptop frames are part of
 their pictures (see mockups.py). The script lines are in the speaker notes (NOTES below) and in the script document.
@@ -105,6 +108,7 @@ ap.add_argument('--news', default=os.path.join(HERE, 'news'), help='the folder m
 ap.add_argument('--usmap', default=os.path.join(HERE, 'us-10m.json'), help='the TopoJSON file of the US states for the map on slide 4 (not in the repository: see us_map.py for where to get it)')
 ap.add_argument('--pick', default='', help='for example 1B,2A,3C,4A,5A,6B,7A,8A: only these versions, in this order')
 ap.add_argument('--mode', default='', help='change the colour of a version, for example 3B=red,6A=ink (paper, ink or red)')
+ap.add_argument('--notes', default='', help='the notes of the final deck (notes_final.json: one entry for each of slides 1 to 8, made for exactly the versions of its _picks); they replace the notes of all the versions, and --pick has to be the same versions')
 args = ap.parse_args()
 
 IMG = os.path.join(HERE, 'img')
@@ -892,7 +896,8 @@ def v3k(s, p):
 # in the US), the old words (Ages 13-18, Houston, Curious, On phones) are gone, and slide 4 no longer has four icon columns, which made it
 # look like slide 6's steps. It is big type (and a map, or a phone) instead. The class directions list four types, so one short
 # behavioral word is kept in small type ("Phone-first.": the app is made for phones), which keeps the slide at ten words; delete it if
-# you would rather not have it. The ampersand is a symbol and not a word, so it is not counted.
+# you would rather not have it. The ampersand is a symbol and not a word, so it is not counted. (On 2026-12-02 at 13:23 the owner did
+# take it off the picked version, 4P: see WAIVED, below.)
 # Round 7 (2026-12-02, 12:19): "try 4 again, i would like 4j if the us model didnt look so ai". 4J (the sentence and a map of the United
 # States made of one square for each state) is gone, and 4M to 4P have a real map of the United States instead (us_map.py draws the
 # outlines of the states from the Census Bureau's boundary files): every state one quiet colour and Texas, where Bulletin started,
@@ -962,12 +967,14 @@ def v4o(s, p):
     text(s, W - X0 - 4.5, 6.55, 4.5, 0.6, 'Phone-first.', 30, p.soft, bold=False, align='r', wrap=False, nm='Behavioral: phone-first')
 
 
-@variant('4P', 'paper', 'A real map of the United States on the left with Texas in orange, and the sentence on the right')
+@variant('4P', 'paper', 'A real map of the United States on the left with Texas in orange, and the sentence on the right (no “Phone-first.” line)')
 def v4p(s, p):
+    # Round 7 (2026-12-02, 13:23): "remove phone first from slide 4, 4p". So this is the picked version of slide 4 and it has no
+    # "Phone-first." line: the sentence sits in the middle of the slide's height, level with the middle of the map, and the speaker says
+    # the behavioral type out loud (see WAIVED, below: the directions check knows about this).
     h = us_map_picture(s, p, 0.55, 1.7, 6.5, ALT_MAP, 'Picture: the United States, Texas in orange')
     pt = min(50, min(fit_pt(l, 5.2) for l in AUDIENCE))
-    text(s, 7.55, 1.5, 5.4, 4.2, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Audience')
-    text(s, 7.55, 5.35, 5.4, 0.6, 'Phone-first.', 30, p.soft, bold=False, wrap=False, nm='Behavioral: phone-first')
+    text(s, 7.55, 1.7, 5.4, h, audience_lines(p), pt, p.fg, spc=-0.02 * pt, ls=1.0, anchor='m', wrap=False, nm='Audience')
 
 
 # ---- Slide 5: evidence of demand -------------------------------------------------------------------------------
@@ -1275,6 +1282,9 @@ NOTES = {}                                  # keyed by slide number as text ('1'
 NOTES_FILE = os.path.join(HERE, 'notes.json')
 if os.path.exists(NOTES_FILE):
     NOTES = json.load(open(NOTES_FILE, encoding='utf-8'))
+# the final deck (2026-12-02): notes made for exactly the eight versions that were picked, so a slide's notes never talk about a version
+# that is not in the deck. They are used only with --notes, and only for the versions named in the file's own _picks.
+FINAL_NOTES = json.load(open(args.notes, encoding='utf-8')) if args.notes else None
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -1315,19 +1325,28 @@ REQUIRE = {
         ('why you need it: reach more students', 'reach more students'), ('what it will accomplish: build passions', 'passions')],
 }
 
+# Lines of REQUIRE that the owner has asked to leave off one version. Every other version still has to show everything. The check below
+# does not hide this: it prints it each time it runs, and the speaker notes of the version say what to say instead.
+#   4P: "remove phone first from slide 4, 4p" (the owner, Wed 2026-12-02, 13:23 Central). The slide shows who (middle and high school
+#   students), where (in the US) and why (building passions); the behavioral type (phone-first) is said out loud.
+WAIVED = {'4P': ('behavioral: phone-first',)}
+
 # ----------------------------------------------------------------------------------------------------------------
 # build: every version in order, or only the picked ones
 # ----------------------------------------------------------------------------------------------------------------
 order = [x.strip().upper() for x in args.pick.split(',') if x.strip()] or sorted(V, key=lambda i: (V[i]['n'], i))
 for vid in order:
     assert vid in V, f'there is no version {vid}'
+if FINAL_NOTES:
+    # these notes were written for one set of versions: refuse to put them in a deck made from other ones
+    assert order == FINAL_NOTES['_picks'].split(','), f'the notes file is for {FINAL_NOTES["_picks"]}, but --pick is {",".join(order)}'
 built = []
 for vid in order:
     v = V[vid]
     mode = MODE_OVERRIDE.get(vid, v['mode'])
     s = new_slide(PAL[mode])
     v['build'](s, PAL[mode])
-    note = NOTES.get(v['key'], '') + (f'\nTHIS VERSION: {v["note"]}' if v['note'] else '')
+    note = FINAL_NOTES[v['key']] if FINAL_NOTES else NOTES.get(v['key'], '') + (f'\nTHIS VERSION: {v["note"]}' if v['note'] else '')
     s.notes_slide.notes_text_frame.text = (f'VERSION {vid}: {v["why"]} ({mode}). Pick one version per slide.\n\n' if not args.pick else '') + note
     # "screens": the slide shows a real picture of the app (the pictures are named "Screenshot: ...")
     built.append(dict(id=vid, n=v['n'], mode=mode, why=v['why'], screens=any(sp.name.startswith('Screenshot') for sp in s.shapes)))
@@ -1416,9 +1435,13 @@ for wmsg in WARN:
 print('every slide has 10 words or fewer, uses two brand colours at most, and has its touch of orange only on slides 2 to 5' if OK else 'PROBLEMS: see the lines marked with <--')
 # every version shows what the directions ask for on its slide
 missing = []
+waived = []
 for b, sl in zip(built, prs.slides):
     txt = ' '.join(' '.join(sp.text_frame.text.split()) for sp in sl.shapes if sp.has_text_frame).lower()   # line breaks count as spaces
     for what, alts in REQUIRE[b['n']]:
+        if what in WAIVED.get(b['id'], ()):
+            waived.append(f'{b["id"]}: {what}')              # the owner asked for this line to be left off: say so, don't pretend it is there
+            continue
         if alts == 'LOGO':
             found = any(sp.name == 'Logo' for sp in sl.shapes)
         else:
@@ -1428,6 +1451,8 @@ for b, sl in zip(built, prs.slides):
         if not found:
             missing.append(f'{b["id"]}: {what}')
 print('directions check: every version shows what its slide has to show' if not missing else 'DIRECTIONS CHECK, MISSING: ' + '; '.join(missing))
+if waived:
+    print('  left off on the owner\u2019s word (not missing by mistake): ' + '; '.join(waived))
 if missing:
     OK = False
 if args.pick:

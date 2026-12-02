@@ -135,11 +135,25 @@ answered the message above with the changes listed above; the draft was `Bulleti
 **Round 7 (Wed 12:19)** is described above. Sent at about 13:05: the pick sheet `Bulletin-slide-pick-sheet-round-7.pdf` (a cover
 that says what changed and which slides are set, and one page for slide 4 with 4M to 4P) and a draft deck
 `Bulletin-pitch-deck-draft-6.pptx` with a PDF copy, built with `--pick 1H,2K,3H,4M,5G,6L,7L,8D` (1H, 2K, 3H, 5G, 6L, 7L and 8D are
-the owner's picks, with the changes asked for; 4M is Claude's guess). **Waiting for the owner's answer on slide 4** (4M, 4N, 4O or
-4P, or "keep the draft"; they may also ask for pure white on 3H, "no orange" or a colour change). Then: build the final deck with
-their picks (`Bulletin-pitch-deck.pptx` and a PDF copy; the commands are below, and the US map file is needed, see `us_map.py`),
-make the script document's "On the slide" lines and its Plan B list match the picked versions, send both, and update the to-do
-page (task `pitch-pick`) and the notes in `CLAUDE.md`. Also waiting: the
+the owner's picks, with the changes asked for; 4M is Claude's guess). **Final picks (Wed 13:23).** The owner wrote: "remove phone first from slide 4, 4p. now give me the full presentation and script",
+and, at 13:26, "but slide deck and script comes first". So slide 4 is **4P** with its "Phone-first." line taken off (the map on the
+left, the sentence in the middle of the slide's height next to it), and the final deck is built with
+`--pick 1H,2K,3H,4P,5G,6L,7L,8D --notes tools/deck/notes_final.json`. The directions list four audience types and the slide now shows
+three of them (who, where and why), so `make_deck.py` has a `WAIVED` table (4P: the behavioral line of the directions check): the
+check prints "left off on the owner's word" each time it runs instead of pretending the line is there, and the speaker says the
+behavioral type out loud (the notes and the script say so). `notes_final.json` (new) has the speaker notes written for exactly these
+eight versions (one entry for each slide, nothing about other versions, nothing that says "tell Claude"); `--notes` refuses a
+`--pick` that is not its `_picks`. In it, the optional survey joke on slide 5 no longer quotes a student ("Two said no. I'm working on
+them."): the earlier joke ("One said 'the worldwide web exists.'") could not be traced to the survey notes. Sent at about 13:35:
+`Bulletin-pitch-deck.pptx` (eight slides with speaker notes) and `Bulletin-pitch-deck.pdf`; the words per slide are 9, 9, 8, 9 (+1
+symbol), 10, 10, 9 and 10 (+1 symbol), the directions check passes (4P waived on the owner's word), and every slide was looked at
+in the PDF. The script is the first tab ("Final script") of the script document, about 665 words (4½ to 5 minutes, 3¾ with the
+cut list), also sent as a PDF; the old all-versions notes are its second tab ("Older notes (all versions)"). At 13:36 the owner asked
+how to put the slides into Canva or Google Slides: answered in chat (Canva: **Upload** on the home page of canva.com in a computer
+browser, beta, 300 MB for a .pptx; Google Slides: **File > Import slides > Upload**, or open it from Drive; Claude could not try
+either, and neither help page says whether speaker notes carry over). Then: the owner imports it, checks every slide against the
+PDF and hands it in by Thursday (to-do tasks `pitch-canva`, `pitch-numbers`, `pitch-submit`), and practises with the script
+(`pitch-practice`); if they want "Phone-first." back, or another change, rebuild with the same command and send the new file. Also waiting: the
 owner was asked to check with the two outside reviewers (to-do task `pitch-reviewers`) that they are fine with being mentioned,
 and for one real sentence from each (add those sentences to the slide 7 notes and the script document when they come); an
 optional step (`pitch-quotes`) asks for two or three real short answers students wrote (no names), from which a slide 5
@@ -199,6 +213,10 @@ Thursday, Dec 3 at 11:59 PM; pitches run Dec 4 to 11.
 - `notes.json` has the speaker notes (the script lines), one entry for each slide number as text ("1" to "8"). The script
   document ("Bulletin pitch: script framework", a Claude doc the owner reads) has the same lines; keep the two in step by
   hand. The notes never hold the owner's name.
+- `notes_final.json` (added 2026-12-02) has the speaker notes of the final deck: one entry for each slide, written for exactly the
+  versions named in its `_picks` (1H, 2K, 3H, 4P, 5G, 6L, 7L, 8D), with nothing about other versions. `make_deck.py --notes
+  notes_final.json` uses them instead of `notes.json`, and stops if `--pick` is not the same list. Change a pick and these notes
+  have to be rewritten, or the deck has to be built without `--notes` (then it gets the notes of all the versions).
 - `img/` has `logo-tile.png`, which nothing uses now (the slides draw the logo from `assets/bulletin-logo.svg`, recoloured for
   each background). The QR code was removed on 2026-11-30: the owner said "if its a link to bulletin, remove it nobody will
   have phones".
@@ -221,8 +239,8 @@ git -C ../vega-datasets sparse-checkout set --no-cone /data/us-10m.json
 # every version, to choose from, and the pick sheet (round 7: the draft's versions are tagged; only slide 4 is still open, so only it gets a page)
 python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-all-versions.pptx --news tools/deck/news --usmap ../vega-datasets/data/us-10m.json
 python3 -I tools/deck/make_picksheet.py tools/deck/out/Bulletin-all-versions.pptx --draft 1H,2K,3H,4M,5G,6L,7L,8D --locked 1H,2K,3H,5G,6L,7L,8D --slides 4 --skip 4I,4K,4L --tags "4M=my guess: the layout of 4J with a real map;5G=your pick, with the 84%"
-# the deck itself: only the picked versions, exactly one for each of slides 1 to 8, in order (add --mode 7L=ink to change a colour)
-python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --usmap ../vega-datasets/data/us-10m.json --pick 1H,2K,3H,4M,5G,6L,7L,8D
+# the final deck: only the picked versions, exactly one for each of slides 1 to 8, in order, with the notes written for them (add --mode 7L=ink to change a colour)
+python3 -I tools/deck/make_deck.py tools/deck/out/Bulletin-pitch-deck.pptx --news tools/deck/news --usmap ../vega-datasets/data/us-10m.json --pick 1H,2K,3H,4P,5G,6L,7L,8D --notes tools/deck/notes_final.json
 soffice --headless --convert-to pdf --outdir tools/deck/out tools/deck/out/Bulletin-pitch-deck.pptx
 ```
 
@@ -285,7 +303,9 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    why you need it, what it will accomplish). The script prints "directions check" and ends with a loud line if a version
    leaves one out, and a deck made with `--pick` has to be slides 1 to 8, one each, in order. When you add or change a
    version, add its words so the check still means something, and keep the pick sheet's `JOBS` lists (in
-   `make_picksheet.py`) in step.
+   `make_picksheet.py`) in step. The one exception is `WAIVED` in `make_deck.py`: a line the owner asked to leave off a version
+   (4P has no "Phone-first.", on the owner's word of 2026-12-02 at 13:23). The check prints every waived line each time it runs, so
+   nobody mistakes it for a mistake; do not add to it without the owner asking.
 8. **Orange is the owner's exception, on slides 2 to 5 only.** The owner asked for "a touch of orange somewhere" in slides 2 to
    5 and then said "Make the orange match with the bulletin orange", so the orange (`ORANGE_PAPER` and `ORANGE_INK` in
    `make_deck.py`) is the red-orange of the logo's "your match" tile: Pin Red, D6452F. (The first try, D9650F on Paper and F28C28
@@ -300,4 +320,8 @@ touch `index.html`, so the 14 browser suites do not need to run again.
 
 Canva's PowerPoint import (canva.com/help/powerpoint-import) is a beta feature that works only on canva.com in a computer
 browser. On the home page press **Upload**, pick the `.pptx`, then open the design. Fonts are matched where Canva can, so
-Inter may be swapped for a close one. Canva may not show the speaker notes; the script document has the same lines.
+Inter may be swapped for a close one. Canva's help page does not say whether speaker notes carry over, so the script document
+has the same lines. (Canva's page, read 2026-12-02: limits of 300 MB for a .pptx and 300 slides, and charts, SmartArt, 3D objects
+and WordArt are ignored; the deck has none of those.) Google Slides: **File > Import slides > Upload**, then pick the slides and press
+**Import slides**, or upload the file to Drive and open it with Google Slides (Google's help page, read 2026-12-02). Neither has been
+tried here.
