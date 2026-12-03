@@ -416,57 +416,14 @@ def logo(slide, kind, x, y, w):
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# the slogan: "Find your thing." in a small lockup (the four tiles and the slogan) in the corner of slides 2 to 8
+# the slogan: "Find your thing." is big text on the first slide and on the last slide, and nowhere else
 # ----------------------------------------------------------------------------------------------------------------
-# The owner (2026-12-02, 17:31): "make the slogan 'Find your thing' clearer across the slides". Every slide is already at or near the class
-# limit of 10 words, so the slogan cannot be one more line of text on every slide. It is one picture instead, like the logo: the four
-# tiles next to the slogan, small, in the top right corner (the bottom left on slide 2, where the flyers are at the top right). It is a brand
-# lockup and not slide copy, so it does not count in the words of a slide here; a teacher who counts it would find three words more on each
-# of slides 2 to 8, and then it has to come off (one line to remove: the call to tag() in the build loop). On slide 1 the slogan is
-# real text, big, because that slide has room for it.
+# The owner (2026-12-02, 17:31): "make the slogan 'Find your thing' clearer across the slides". Round 9 did that with a small picture of
+# the logo and the slogan in a corner of slides 2 to 8 (a function called tag(); commit cd59b3a has it). At 17:54 the owner said: "no bro
+# dont put find your thing at the start of every [slide]. make it so that its on the starting and ending slides, and any other slogan,
+# like the one on the last slide, is either gone, or in the case of the last slide, replaced with find your thing." So the slogan is real,
+# big text on slide 1 (1H) and on slide 8 (8D, where it replaced "Reach more students. Build passions."), and there is none on slides 2 to 7.
 SLOGAN = 'Find your thing.'
-TAG_H = 0.4                                  # how tall the lockup is on the slide (inches)
-
-
-def tag_png(kind):
-    """kind: 'ink' (for Paper), 'white' (for Ink) or 'onred' (white, with the red tile turned Ink): the mark and the slogan in one picture."""
-    out = os.path.join(TMP, f'tag-{kind}.png')
-    if not os.path.exists(out):
-        svg = open(os.path.join(ASSETS, 'bulletin-mark.svg'), encoding='utf-8').read()
-        if kind in ('white', 'onred'):
-            svg = svg.replace('color="#111113"', 'color="#FFFFFF"')
-        if kind == 'onred':
-            svg = svg.replace('fill="#D6452F"', 'fill="#111113"')
-        src = os.path.join(TMP, f'tag-{kind}.svg')
-        open(src, 'w', encoding='utf-8').write(svg)
-        mark_png = os.path.join(TMP, f'tag-{kind}-mark.png')
-        subprocess.run(['rsvg-convert', '-h', '600', src, '-o', mark_png], check=True)
-        mark = Image.open(mark_png).convert('RGBA')
-        mark = mark.crop(mark.getbbox())                                   # just the four tiles, no empty edge
-        mh = mark.size[1]
-        col = {'ink': INK, 'white': WHITE, 'onred': WHITE}[kind]
-        fpx = int(mh * 0.80)                                               # font size in pixels: the capital letters come to about 58% of the tiles' height
-        font = ImageFont.truetype(BOLD_FILE, fpx)
-        gap = int(mh * 0.30)
-        tw = int(font.getlength(SLOGAN))
-        canvas = Image.new('RGBA', (mark.size[0] + gap + tw + 4, mh), (0, 0, 0, 0))
-        canvas.paste(mark, (0, 0), mark)
-        d = ImageDraw.Draw(canvas)
-        cap = 0.727 * fpx                                                  # height of a capital letter in Inter
-        d.text((mark.size[0] + gap, mh / 2 + cap / 2), SLOGAN, font=font, fill='#' + col, anchor='ls')
-        canvas.save(out)
-    return out
-
-
-def tag(slide, mode, n):
-    """The slogan lockup in the top corner of slide n (right, or left on slide 2). Returns nothing."""
-    kind = {'paper': 'ink', 'ink': 'white', 'red': 'onred'}[mode]
-    path = tag_png(kind)
-    pw, ph = Image.open(path).size
-    w = TAG_H * pw / ph
-    # top right; on slide 2 (the flyers are at the top right and the headline is right under the top left) it is at the bottom left
-    x, y = (X0, H - 0.28 - TAG_H) if n == 2 else (W - 0.6 - w, 0.28)
-    picture(slide, path, x, y, w=w, h=TAG_H, alt='Bulletin: ' + SLOGAN, nm='Logo lockup: ' + SLOGAN)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -749,18 +706,17 @@ def v1g(s, p):
         text(s, x, y + 0.34, ws[i] + 0.2, 0.8, v, sz, p.fg, spc=-0.5, wrap=False, nm=f'Why: {v}')
         x += ws[i] + gap
 
-@variant('1H', 'paper', 'The logo, a hook in big type, and the slogan “Find your thing.” (no values on the slide)')
+@variant('1H', 'paper', 'Only the logo and the slogan “Find your thing.”')
 def v1h(s, p):
-    # The owner (2026-12-02, 17:31): "remove the values from slide 1" and "make the slogan Find your thing clearer across the slides". So the
-    # three values (Convenience, Community, Future, with their icons) are off this slide (slide 6 still starts with them, and the speaker
-    # says them: see WAIVED, below) and the slogan, big, answers the hook: 98 clubs, where do you start? Find your thing.
-    h = logo(s, 'ink', X0, 0.7, 9.8)
-    lines = [f"{N['school']} clubs.", 'Where do you start?']
-    pt = min(56, min(fit_pt(l, 11.3) for l in lines))
-    text(s, X0, 0.7 + h + 0.45, 11.6, 2.0, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Hook')
-    y = 5.55
-    rect(s, X0, y, 3 * 3.7 + 2 * 0.23, 0.04, fill=p.fg, nm='Rule')
-    text(s, X0, y + 0.3, 11.6, 1.2, SLOGAN, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Slogan')
+    # The owner (2026-12-02, 18:26): "the first slide should be just logo and slogan". The 98 clubs and "where do you start?" moved to
+    # slide 2 (the problem), so this slide has nothing else: the hook, the 98 clubs and the three values are said out loud (see WAIVED,
+    # below). The big slogan has a rule over it, the same way it ends slide 8, so the deck starts and ends on it.
+    lw = 10.8
+    h = logo(s, 'ink', X0, 1.5, lw)
+    y = 1.5 + h + 0.8
+    rect(s, X0, y, lw, 0.04, fill=p.fg, nm='Rule')
+    pt = min(80, fit_pt(SLOGAN, 11.2))
+    text(s, X0, y + 0.3, 11.6, 1.4, SLOGAN, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Slogan')
 
 @variant('1I', 'red', 'The logo, a hook and your values, with the real app')
 def v1i(s, p):
@@ -817,7 +773,13 @@ def v1k(s, p):
 # own "VHS Orgs spreadsheet" in the workspace: the notes say so, and a real screenshot can replace it. The survey asked "do you normally
 # have a problem finding opportunities to get involved in what you like?": 11 of 16 said yes or sometimes (3 of the 11 said only
 # sometimes), so the notes say to say "struggle to find opportunities" out loud.
-HEAD2 = 'Opportunities are scattered.'                      # the problem (3 words)
+HEAD2 = 'Opportunities are scattered.'                      # the problem (3 words), the older versions 2L to 2N
+# The owner (2026-12-02, 18:26), about slides 1 and 2: "the first slide should be just logo and slogan, but second slide should be
+# something like (in the script) there are 98 clubs at our school, and most of them are scattered around. For example, (lists examples
+# on slide 2 images). Most students dont even know where do you start ... make slide 2 look like however suits this best, but i want
+# all the images there still." So the picked version, 2K, now opens with the 98 clubs and says they are scattered around (the problem),
+# keeps all four pictures (two flyers, the newsletter's sentence and the spreadsheet) and the survey line (11 of 16, in orange).
+HEAD2K = ['98 clubs,', 'scattered around.']                 # the problem in the owner's words (4 words)
 ORGS_NOTE = ('The school newsletter’s Get Involved section: if you haven’t heard from a club you’re interested in, find its contact '
              'information in the VHS Orgs spreadsheet and reach out, or stop by a meeting')
 SURVEY_SAYS = 'Say “struggle to find opportunities” out loud: that is what the survey asked.'
@@ -831,13 +793,12 @@ NM_SHEET, NM_ORGS = 'Picture: a spreadsheet of clubs', 'Picture: the school news
 NM_LINE, NM_FOCUS, NM_TECH = 'Picture: a sentence from the school newsletter', 'Picture: a flyer, The Focus Factory', 'Picture: a flyer, Tech Drive'
 
 
-@variant('2K', 'ink', 'Opportunities are scattered: the pictures lie at the right, and 11 of 16 is in orange',
+@variant('2K', 'ink', '98 clubs, scattered around: the pictures lie across the right, and 11 of 16 is in orange',
          note=SHEET_NOTE + ' ' + SURVEY_SAYS)
 def v2k(s, p):
-    lines = ['Opportunities', 'are scattered.']
-    pt = min(68, min(fit_pt(l, 6.8) for l in lines))
-    text(s, X0, 0.6, 7.2, 2.6, lines, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Problem: opportunities are scattered')
-    pt2, base = big(s, X0, 3.6, 5.2, '11 of 16', hot(p), nm='Number: 11 of 16')
+    pt = min(72, min(fit_pt(l, 7.0) for l in HEAD2K))
+    text(s, X0, 0.6, 7.2, 2.6, HEAD2K, pt, p.fg, spc=-0.02 * pt, ls=1.0, wrap=False, nm='Problem: 98 clubs, scattered around')
+    pt2, base = big(s, X0, 3.7, 5.2, '11 of 16', hot(p), nm='Number: 11 of 16')
     text(s, X0, base + 0.3, 6.4, 0.8, 'surveyed students struggle.', 30, p.soft, bold=False, wrap=False, nm='Survey')
     scatter(s, 'news-focus', 9.15, 1.75, 1.8, 5, ALT_FOCUS, NM_FOCUS, px=700)
     scatter(s, 'news-tech', 11.45, 2.0, 1.7, -4, ALT_TECH, NM_TECH, px=700)
@@ -1282,7 +1243,8 @@ def v7o(s, p):
 
 # ---- Slide 8: the ask: what you need, why you need it, and what it will accomplish ---------------------------------
 # The directions: "The Ask = what you need + why you need it + what it will accomplish". Every version says all three in ten words or
-# fewer. The owner (2026-12-01, 21:07): "reach more students, help them build passions ... add the word nearby schools"; then (2026-12-02):
+# fewer, except 8D (the final pick), which ends on the slogan "Find your thing." and so leaves the why and the result to the speaker
+# (see WAIVED, below). The owner (2026-12-01, 21:07): "reach more students, help them build passions ... add the word nearby schools"; then (2026-12-02):
 # "make it partner with village & nearby schools on slide 8". So what you need is "Partner with Village & nearby schools." (5 words and an
 # ampersand), why is "Reach more students." (3 words) and what it will accomplish is "Build passions." (2 words): ten words, because the
 # ampersand is a symbol and not a word (counted as a word it would be 11: tell me if the teacher counts it and "with" goes). The versions
@@ -1301,12 +1263,17 @@ def v8a(s, p):
     text(s, X0, 5.2, 9, 1.4, [ASK_WHY, ASK_RESULT], 34, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
 
 
-@variant('8D', 'paper', 'The ask, why, what it will do, and a school that has no club list yet',
+@variant('8D', 'paper', 'The ask, the slogan, and a school that has no club list yet',
          note='The picture is what a student at a school without a partner sees today: Bulletin has no club list for it yet. A partnership fills that in.')
 def v8d(s, p):
+    # The owner (2026-12-02, 17:54): "make it so that its on the starting and ending slides, and any other slogan, like the one on the last
+    # slide, is either gone, or in the case of the last slide, replaced with find your thing." So "Reach more students. Build passions."
+    # (why you need it, and what it will accomplish) is off this slide and the slide ends on the slogan, big, with a rule over it, the same
+    # way slide 1 does. The speaker still says the why and the result out loud (see WAIVED, below).
     pt = min(46, min(fit_pt(l, 5.5) for l in ASK_NEED))
     text(s, X0, 1.35, 5.7, 3.6, ASK_NEED, pt, p.fg, spc=-0.02 * pt, ls=1.1, wrap=False, nm='Ask: what you need')
-    text(s, X0, 4.7, 5.5, 1.3, [ASK_WHY, ASK_RESULT], 28, p.soft, bold=False, ls=1.2, wrap=False, nm='Why and result')
+    rect(s, X0, 4.75, 5.5, 0.04, fill=p.fg, nm='Rule')
+    text(s, X0, 5.0, 6.2, 1.0, SLOGAN, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Slogan')
     rising_phone(s, 'phone-other-school', 8.4, 1.3, 4.2, OTHER_SCHOOL, 'Screenshot: a school with no club list yet')
 
 
@@ -1394,8 +1361,8 @@ REQUIRE = {
     7: [('who you reached out to: students', 'classmates|students'), ('who reviewed it: an IT professional', 'it professional'),
         ('who reviewed it: an experienced engineer', 'engineer'), ('who reviewed it: a CEO of a business', 'ceo of business'),
         ('how people get it', 'yourbulletin.tech'), ('the feedback is positive', 'positive')],
-    # slide 8: "The Ask": what you need + why you need it + what it will accomplish (all three are on every version; the owner, 2026-12-02:
-    # "partner with village & nearby schools")
+    # slide 8: "The Ask": what you need + why you need it + what it will accomplish (all three are on every version except 8D, whose why and
+    # result are waived below; the owner, 2026-12-02: "partner with village & nearby schools")
     8: [('what you need: Village', 'village'), ('what you need: nearby schools', 'nearby schools'),
         ('why you need it: reach more students', 'reach more students'), ('what it will accomplish: build passions', 'passions')],
 }
@@ -1409,8 +1376,14 @@ REQUIRE = {
 #   they are the first thing on slide 6.
 #   7L to 7O: "dont mention students from slide 7, change it to ceo of business" (17:31). The slide shows the three outside reviewers; the
 #   survey and the classmates who tried it are said out loud.
+#   1H, again: "the first slide should be just logo and slogan" (18:26). The slide is the logo and the slogan, so the hook is said out loud
+#   (an opening question, then what Bulletin does), and the 98 clubs are the first thing on slide 2.
+#   8D: "any other slogan, like the one on the last slide, is either gone, or in the case of the last slide, replaced with find your thing"
+#   (17:54). "Reach more students. Build passions." was why you need it and what it will accomplish; the slide ends on the slogan now, so
+#   the speaker says the why and the result out loud.
 WAIVED = {'4P': ('behavioral: phone-first',),
-          '1H': ('your why: convenience', 'your why: community', 'your why: future'),
+          '1H': ('a hook', 'your why: convenience', 'your why: community', 'your why: future'),
+          '8D': ('why you need it: reach more students', 'what it will accomplish: build passions'),
           '7L': ('who you reached out to: students',), '7M': ('who you reached out to: students',),
           '7N': ('who you reached out to: students',), '7O': ('who you reached out to: students',)}
 
@@ -1429,8 +1402,6 @@ for vid in order:
     mode = MODE_OVERRIDE.get(vid, v['mode'])
     s = new_slide(PAL[mode])
     v['build'](s, PAL[mode])
-    if v['n'] != 1:
-        tag(s, mode, v['n'])                 # the slogan lockup in the corner (slide 1 has the slogan as big text): see tag(), above
     note = FINAL_NOTES[v['key']] if FINAL_NOTES else NOTES.get(v['key'], '') + (f'\nTHIS VERSION: {v["note"]}' if v['note'] else '')
     s.notes_slide.notes_text_frame.text = (f'VERSION {vid}: {v["why"]} ({mode}). Pick one version per slide.\n\n' if not args.pick else '') + note
     # "screens": the slide shows a real picture of the app (the pictures are named "Screenshot: ...")

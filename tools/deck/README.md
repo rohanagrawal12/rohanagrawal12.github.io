@@ -173,10 +173,9 @@ their own box and the blocks are 0.2 inch apart, because text inside a shape was
 into each other when Canva imported the file (only LibreOffice's preview could be looked at here, not Canva). **Slide 4** (4P):
 thin orange curved lines run from the middle of Texas to eight cities (`us_map.draw(..., branches=True)`: Seattle, San Francisco,
 Denver, Minneapolis, Chicago, New York, Atlanta and Orlando, which are only examples, not partners) and the word "Texas" sits under
-the state. **The slogan:** `tag()` adds a small logo with "Find your thing." (a picture made by `tag_png()` in the colour that fits
-the slide, `parts/tag-*.png`) to slides 2 to 8, bottom left on slide 2 and top right on the others; slide 1 has the slogan as big
-type under the hook. It is a picture so that the 10-word limit keeps its meaning; a strict reader could count it as 3 words, and
-then the `tag()` call in the build loop is the one line to remove. **Slide 1** (1H): the values and their icons are off the slide,
+the state. **The slogan:** `tag()` added a small logo with "Find your thing." (a picture made by `tag_png()`) to slides 2 to 8
+and the owner said "no bro" that evening, so **round 10 (below) took `tag()`, `tag_png()` and `TAG_H` out**; the slogan is big
+type on slides 1 and 8 only. **Slide 1** (1H): the values and their icons are off the slide,
 so `WAIVED` holds 1H's three "your why" lines (the directions ask slide 1 to include your why: the speaker says the three values
 right after what Bulletin does, and slide 6 starts with them). **Slide 7** (7L to 7O): the classmates column became "CEO of
 business" (a briefcase, new in `icon()`), so the slide shows three outside reviewers and no students; `WAIVED` holds their "who you
@@ -190,6 +189,38 @@ text, one block per slide, made from the same lines) was sent with the deck. Wor
 the PDF. Honest flags: slide 6 is checked only in LibreOffice's preview; the slogan picture is a judgment call; the CEO is on slide
 7 as a positive review on the owner's word only, so the owner has to ask for permission and one real sentence first (no name,
 employer or company anywhere: this repository is public); the slide 4 cities are examples.
+
+**Round 10 (Wed 2026-12-02, 17:54 to about 19:00): the slogan only at the start and the end, and slides 1 and 2 stop saying the
+same thing.** The owner wrote: "no bro dont put find your thing at the start of every wbesite. make it so that its on the starting
+and enging slides, and any other slogan, like the one on the last slide, is either gone, or in the case of the last slide,
+replaced with find your thing." and, at 17:56, that the 98 clubs on slide 1 and the problem on slide 2 were "both expressing the
+problem on the slide and in the scirpt", but "i do like the 98 clubs cuz of the ending connectino line". Their answer to the one
+question asked: "the first slide shoyld be just logo and slogan, but second slide should be something like(in the script) there
+are 98 clubs at are school, and most of them are scattered around. for example, (lists examples on slide 2 images). Most students
+dont ene know where do you start. something like that .Then we can keep the tie in", and at 18:26: "make slide 2 look like
+however suits this best, but i want all the images there still." The final picks stay 1H, 2K, 3H, 4P, 5G, 6L, 7L, 8D. Changes:
+- **The slogan** is real type (not a picture) on slide 1 and slide 8 only. `tag()`, `tag_png()` and `TAG_H` are gone, and so is
+  the `tag()` call in the build loop; slides 2 to 7 have no slogan. A `SLOGAN` constant holds the words.
+- **Slide 1** (1H) is only the logo, a thin rule and "Find your thing." in big type: 3 words. It has no hook, so `WAIVED` holds
+  1H's hook line next to the three "your why" lines. The hook is spoken: "What’s your thing?" (see `notes_final.json`).
+- **Slide 2** (2K) says "98 clubs, scattered around." (`HEAD2K`; `HEAD2` "Opportunities are scattered." stays for 2L to 2N) with
+  "11 of 16" in the Bulletin orange and "surveyed students struggle." under it, and all four pictures at the right as before (two
+  flyers, the newsletter's sentence about the VHS Orgs spreadsheet, and the drawn spreadsheet). The 98 is The Village School's
+  98 clubs (counted from the page's data). The script says that most of the students we asked (11 of 16, three of whom said
+  "sometimes") don't know where to start, then the ending calls back to it: "Earlier I asked: 98 clubs, where do you start?
+  [Pause.] Now you know."
+- **Slide 8** (8D) is "Partner with Village & nearby schools." with a thin rule, the slogan "Find your thing." in big type and the
+  phone picture. "Reach more students." and "Build passions." are not on the slide any more (the slogan replaced them, on the
+  owner's word), so `WAIVED` holds 8D's "why you need it" and "what it will accomplish" lines and the speaker says both out loud
+  (the notes and the script do). The other slide 8 versions (8A, 8F, 8G, 8H, 8J) are unchanged and still show them.
+- **Notes and script**: `notes_final.json` slides 1, 2, 6 and 8 were rewritten (slide 6 says "the same three you said on slide 1";
+  slide 8 says "Earlier I asked ..." and points at the slogan). The script document's "Final script" tab was edited in place: about
+  706 spoken words, about 5 minutes (about 4 with the cut list), 13 pages as a PDF. `Bulletin-speaker-notes.txt` (made from the
+  same lines, [brackets] are things to do, not to say) was made again.
+- Words per slide: 3, 10, 8, 10 (+1 symbol), 10, 10, 10 and 8 (+1 symbol); the directions check passes with the waived lines
+  printed; orange 10.1%, 0.7%, 0.8% and 2.0% of slides 2 to 5. Honest flags given to the owner: slide 1 has no hook on the slide
+  (spoken only), slide 8 does not show the why and the result (spoken only), "most students don’t know where to start" is scoped
+  in the script to the students asked, and the spreadsheet picture is still a drawing.
 
 ## What each file is
 
@@ -328,7 +359,8 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    each (to-do task `pitch-reviewers`) before the speaker says more than that. No percentage, quote, count or logo that cannot be
    shown is ever put on a slide, and the Admin page is never shown with made-up numbers. Slide 8 is an ask for partnerships with
    Village and nearby schools, not a deal: no school has agreed, and nobody is asked for money; its last two lines, "Reach more
-   students." and "Build passions.", say why a partnership is wanted and what it would do, not a promise of a number. "In the
+   students." and "Build passions." (on the slide in 8A, 8F, 8G, 8H and 8J; only said out loud with 8D, the final pick, whose
+   slide ends on "Find your thing."), say why a partnership is wanted and what it would do, not a promise of a number. "In the
    future, we can help people find jobs" (said on slide 8, on no slide) is a plan: Bulletin lists no jobs today, so it is always
    said as "in the future". There are no QR posters: they are not planned.
 6. **Canva friendly.** The script ends with a check: no grouped objects, nothing off the slide, every picture has a
@@ -340,8 +372,8 @@ touch `index.html`, so the 14 browser suites do not need to run again.
    version, add its words so the check still means something, and keep the pick sheet's `JOBS` lists (in
    `make_picksheet.py`) in step. The one exception is `WAIVED` in `make_deck.py`: a line the owner asked to leave off a version (4P
    has no "Phone-first.", on the owner's word of 2026-12-02 at 13:23; 1H has no values and 7L to 7O no students, on the owner's
-   word of 17:31 the same day). The check prints every waived line each time it runs, so nobody mistakes it for a mistake; do not
-   add to it without the owner asking.
+   word of 17:31 the same day; 1H has no hook and 8D no why or result, on the owner's words of 17:54 and 18:26). The check prints
+   every waived line each time it runs, so nobody mistakes it for a mistake; do not add to it without the owner asking.
 8. **Orange is the owner's exception, on slides 2 to 5 only.** The owner asked for "a touch of orange somewhere" in slides 2 to
    5 and then said "Make the orange match with the bulletin orange", so the orange (`ORANGE_PAPER` and `ORANGE_INK` in
    `make_deck.py`) is the red-orange of the logo's "your match" tile: Pin Red, D6452F. (The first try, D9650F on Paper and F28C28
