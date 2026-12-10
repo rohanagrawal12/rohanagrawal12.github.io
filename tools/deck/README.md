@@ -222,6 +222,28 @@ however suits this best, but i want all the images there still." The final picks
   (spoken only), slide 8 does not show the why and the result (spoken only), "most students don’t know where to start" is scoped
   in the script to the students asked, and the spreadsheet picture is still a drawing.
 
+**Round 12 (asked Wed 2026-12-02 at 19:32 and 19:38, done Thu 2026-12-10 when the session came back): the logo on slides 7 and 8.**
+The owner wrote "add the logo next to the slgoan on the last slide. add the logo at the bottom of slide 7 aswell" and, six minutes
+later, "no like the shapes, not the word bulletin. make it just the shape for the last slide". The picks stay 1H, 2K, 3H, 4P, 5G,
+6L, 7L, 8D. Changes (all in `make_deck.py`, plus one line of `notes_final.json`):
+- **Slide 8** (8D): the four Bulletin tiles (the logo's shape, no word) sit to the left of "Find your thing." on one line under the
+  rule, as tall as the capital letters of the slogan and level with them (`mark()`, `MARK_PAD`, `INTER_CAP`: the picture is made
+  from `assets/bulletin-mark.svg` for Ink and `assets/bulletin-mark-white.svg` for the other colour, saved in the temporary folder
+  by `mark_png()`), 0.62 in tall with a 0.3 in gap before the slogan, and the rule is as long as mark, gap and slogan together.
+  The picture has alt text ("Bulletin logo mark: four tiles, one of them red") and is named "Logo mark".
+- **Slide 7** (7L): the full logo (the tiles and the word) at the bottom right, on the same line as the web address, with its right
+  edge on the margin (`logo(..., right=True, baseline=...)`: `LOGO_PAD_R`, `LOGO_BASE` and `INTER_ASCENT` line the logo's baseline up
+  with the address's). It is the full logo because the owner's "just the shape" sentence said "for the last slide"; the owner was
+  asked in one line whether slide 7 should be shapes only too.
+- **Notes**: `notes_final.json` slide 8 says "Find your thing." is the big line at the bottom with the four Bulletin tiles next to it
+  (point at it as you say it). The script document's Final script tab has the same words in its "On the slide" lines for slides 7
+  and 8.
+- Checks on the file that was sent: words per slide still 3, 10, 8, 10 (+1 symbol), 10, 10, 10 and 8 (+1 symbol) (a picture is not
+  a word), two brand colours at most, orange only on slides 2 to 5, no name anywhere, the Canva check ok; slides 1 to 6 are
+  pixel-identical to the deck sent at 19:37 on 2026-12-02, slide 7 differs only where the logo is, and slide 8 only where the shape and
+  the rule are. Honest flags: not seen in Canva (the shapes are one picture, so they should stay put); slide 7 has the word and slide
+  8 only the shape.
+
 ## What each file is
 
 - `make_shots.py` takes real pictures of the app (phone size and computer size) with a headless browser. The page runs on a

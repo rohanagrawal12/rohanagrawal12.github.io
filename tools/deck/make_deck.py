@@ -391,6 +391,9 @@ def arrow(slide, x, cy, w, h, color):
 # ----------------------------------------------------------------------------------------------------------------
 LOGO_RATIO = 88.8 / 430.7            # height / width of the logo picture
 LOGO_PAD = 0.0149                    # the logo picture has this much empty edge on the left (as a share of its width)
+LOGO_PAD_R = 0.0134                  # ... and this much on the right (as a share of its width)
+LOGO_BASE = 0.92                     # the word "bulletin" sits on a line this far down the picture (as a share of its height)
+INTER_ASCENT = 0.96875               # Inter's ascent (as a share of the font size): the first line of a text box starts this far above its baseline
 
 
 def logo_png(kind):
@@ -408,11 +411,40 @@ def logo_png(kind):
     return out
 
 
-def logo(slide, kind, x, y, w):
-    """The full Bulletin logo (four tiles and the word bulletin), `w` inches wide, with its left tile edge at x."""
+def logo(slide, kind, x, y, w, right=False, baseline=None):
+    """The full Bulletin logo (four tiles and the word bulletin), `w` inches wide, with its left tile edge at x (or, with right=True, the
+    right edge of its last letter at x). Its top is at y; or, when `baseline` is given (inches from the top of the slide), y is not used and
+    the logo is placed so that the word bulletin sits on that line, which lines it up with a line of text next to it."""
     alt = 'Bulletin logo: four tiles, one of them ' + ('dark' if kind == 'onred' else 'red') + ', next to the word bulletin'
-    picture(slide, logo_png(kind), x - LOGO_PAD * w, y, w=w, h=w * LOGO_RATIO, alt=alt, nm='Logo')
-    return w * LOGO_RATIO
+    h = w * LOGO_RATIO
+    left = x - (1 - LOGO_PAD_R) * w if right else x - LOGO_PAD * w
+    top = baseline - LOGO_BASE * h if baseline is not None else y
+    picture(slide, logo_png(kind), left, top, w=w, h=h, alt=alt, nm='Logo')
+    return h
+
+
+# The four tiles alone, without the word (the logo's mark). The owner (2026-12-02, 19:38), about the logo next to the slogan on the last
+# slide: "no like the shapes, not the word bulletin. make it just the shape for the last slide". The mark is assets/bulletin-mark.svg
+# (and bulletin-mark-white.svg): the tiles fill 6 to 94 of its 100 by 100 box, so the picture has an empty edge of 6% of its width.
+MARK_PAD = 0.06
+INTER_CAP = 0.727                    # Inter's capital letters are this tall (as a share of the font size)
+
+
+def mark_png(kind):
+    """kind: 'ink' (for Paper) or 'white' (for Ink)."""
+    out = os.path.join(TMP, f'mark-{kind}.png')
+    if not os.path.exists(out):
+        src = os.path.join(ASSETS, 'bulletin-mark.svg' if kind == 'ink' else 'bulletin-mark-white.svg')
+        subprocess.run(['rsvg-convert', '-w', '1200', src, '-o', out], check=True)
+    return out
+
+
+def mark(slide, kind, x, y, h):
+    """The four-tile Bulletin mark alone, with its tiles `h` inches tall and the top left corner of the tiles at (x, y)."""
+    w = h / (1 - 2 * MARK_PAD)
+    alt = 'Bulletin logo mark: four tiles, one of them red'
+    picture(slide, mark_png(kind), x - MARK_PAD * w, y - MARK_PAD * w, w=w, h=w, alt=alt, nm='Logo mark')
+    return h
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -1204,6 +1236,9 @@ def v7l(s, p):
         icon(s, p, ic, x, 3.65)
         text(s, x, 4.85, colw, 0.8, t, lp, p.fg, spc=-0.3, wrap=False, nm=f'Reviewer: {t}')
     text(s, X0, 6.3, 7, 0.6, 'yourbulletin.tech', 30, p.soft, bold=False, spc=-0.3, wrap=False, nm='Web address')
+    # The owner (2026-12-02, 19:32): "add the logo at the bottom of slide 7". The Bulletin logo sits at the bottom right, on the same line as
+    # the web address and ending where the third reviewer's rule ends (the right margin). Logos are pictures, so they add no words.
+    logo(s, 'ink', W - X0, None, 2.6, right=True, baseline=6.3 + INTER_ASCENT * 30 / 72)
 
 
 @variant('7M', 'ink', 'Positive reviews, then a check mark for each one who gave one', note=REVIEW_NOTE)
@@ -1270,10 +1305,19 @@ def v8d(s, p):
     # slide, is either gone, or in the case of the last slide, replaced with find your thing." So "Reach more students. Build passions."
     # (why you need it, and what it will accomplish) is off this slide and the slide ends on the slogan, big, with a rule over it, the same
     # way slide 1 does. The speaker still says the why and the result out loud (see WAIVED, below).
+    # Then (19:32): "add the logo next to the slogan on the last slide". The first try put the whole logo (the tiles and the word bulletin) to
+    # the right of the slogan; at 19:38 the owner said "no like the shapes, not the word bulletin. make it just the shape for the last
+    # slide". So the four-tile mark alone sits to the LEFT of the slogan, level with the capital letters, and the rule over them is as long as
+    # the two together. The mark's left edge lines up with the ask above it, and the phone is back where it was (8.4 in).
     pt = min(46, min(fit_pt(l, 5.5) for l in ASK_NEED))
     text(s, X0, 1.35, 5.7, 3.6, ASK_NEED, pt, p.fg, spc=-0.02 * pt, ls=1.1, wrap=False, nm='Ask: what you need')
-    rect(s, X0, 4.75, 5.5, 0.04, fill=p.fg, nm='Rule')
-    text(s, X0, 5.0, 6.2, 1.0, SLOGAN, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Slogan')
+    sw = measure(SLOGAN, pt) + len(SLOGAN) * (-0.02 * pt) / 72         # how wide the slogan is, in inches
+    mh, gap = 0.62, 0.3                                                 # the mark's height (its tiles), and the space between the mark and the slogan
+    base = 5.0 + INTER_ASCENT * pt / 72                                 # the line the slogan sits on, in inches from the top of the slide
+    mid = base - INTER_CAP * pt / 72 / 2                                # the middle of the slogan's capital letters
+    rect(s, X0, 4.75, mh + gap + sw, 0.04, fill=p.fg, nm='Rule')
+    mark(s, 'ink', X0, mid - mh / 2, mh)
+    text(s, X0 + mh + gap, 5.0, sw + 0.15, 1.0, SLOGAN, pt, p.fg, spc=-0.02 * pt, wrap=False, nm='Slogan')
     rising_phone(s, 'phone-other-school', 8.4, 1.3, 4.2, OTHER_SCHOOL, 'Screenshot: a school with no club list yet')
 
 
