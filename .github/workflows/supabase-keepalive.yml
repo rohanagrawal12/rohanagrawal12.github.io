@@ -1,0 +1,59 @@
+# Keeps your free Supabase project from pausing.
+#
+# Supabase pauses a Free project that gets almost no requests for a week. Supabase's own page says
+# "a few user requests to the database each day" is enough. Every day this sends three small read
+# requests. They read nothing: the rules on the tables answer with an empty list. They use the PUBLIC
+# key that is already in index.html, and no secrets.
+#
+# If the project is ever paused or down, a request fails, this run turns red on the Actions tab and
+# GitHub can email you (that depends on your GitHub notification settings).
+#
+# You can also run it yourself: open the Actions tab, tap "Supabase keep-alive", then "Run workflow".
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # Every day at 13:17 UTC, which is 7:17 AM in Houston in winter. An odd minute on purpose:
+    # GitHub is busiest at the start of each hour and can run jobs late then.
+    - cron: "17 13 * * *"
+  # Lets you start it by hand from the Actions tab.
+  workflow_dispatch:
+
+# This job does not need to read or change anything in the repository.
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the database three small questions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 1. Read the project address and the public key from the live site, so they never go out of date.
+          if ! page="$(curl -fsS --retry 3 --retry-delay 5 --max-time 60 https://yourbulletin.tech/)"; then
+            echo "The site https://yourbulletin.tech did not load, so the keep-alive could not start." >&2
+            exit 1
+          fi
+          url="$(printf '%s' "$page" | grep -o 'SB_URL="https://[a-z0-9]*\.supabase\.co"' | head -n 1 | cut -d'"' -f2 || true)"
+          key="$(printf '%s' "$page" | grep -o 'SB_KEY="[^"]*"' | head -n 1 | cut -d'"' -f2 || true)"
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            echo "Could not find the Supabase address and public key on the site." >&2
+            exit 1
+          fi
+          echo "Project: $url"
+
+          # 2. Three small read requests, a few seconds apart. HTTP 200 means the database answered.
+          for table in profiles activity profiles; do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 --max-time 30 \
+              -H "apikey: $key" "$url/rest/v1/$table?select=*&limit=1")"
+            echo "$table: HTTP $code"
+            if [ "$code" != "200" ]; then
+              echo "Supabase did not answer as expected. The project may be paused or down." >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "Supabase answered. It is awake."
