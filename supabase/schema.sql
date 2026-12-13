@@ -42,13 +42,20 @@ alter table public.activity enable row level security;
 alter table public.posts enable row level security;
 alter table public.friendships enable row level security;
 alter table public.messages enable row level security;
-create policy "profiles: own row" on public.profiles for all using (auth.uid() = id) with check (auth.uid() = id);
-create policy "activity: own rows" on public.activity for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "posts: read approved or own" on public.posts for select using (status = 'Approved' or owner = auth.uid());
-create policy "posts: insert own" on public.posts for insert with check (owner = auth.uid());
-create policy "posts: update own" on public.posts for update using (owner = auth.uid());
-create policy "posts: delete own" on public.posts for delete using (owner = auth.uid());
-create policy "friends: own rows" on public.friendships for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "messages: read mine" on public.messages for select using (auth.uid() in (from_user, to_user));
-create policy "messages: send as me" on public.messages for insert with check (from_user = auth.uid());
-create policy "messages: mark mine read" on public.messages for update using (to_user = auth.uid());
+-- Who may see and change what. Each rule writes (select auth.uid()) and not just auth.uid(): Postgres then works out
+-- the signed-in person once per question, not once for every row. Same rules, same answers, faster.
+create policy "profiles: own row" on public.profiles for all using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+create policy "activity: own rows" on public.activity for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "posts: read approved or own" on public.posts for select using (status = 'Approved' or owner = (select auth.uid()));
+create policy "posts: insert own" on public.posts for insert with check (owner = (select auth.uid()));
+create policy "posts: update own" on public.posts for update using (owner = (select auth.uid()));
+create policy "posts: delete own" on public.posts for delete using (owner = (select auth.uid()));
+create policy "friends: own rows" on public.friendships for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "messages: read mine" on public.messages for select using ((select auth.uid()) in (from_user, to_user));
+create policy "messages: send as me" on public.messages for insert with check (from_user = (select auth.uid()));
+create policy "messages: mark mine read" on public.messages for update using (to_user = (select auth.uid()));
+-- An index on each column that points at another table, so deleting an account never has to read a whole table.
+create index if not exists friendships_friend_id_idx on public.friendships (friend_id);
+create index if not exists messages_from_user_idx on public.messages (from_user);
+create index if not exists messages_to_user_idx on public.messages (to_user);
+create index if not exists posts_owner_idx on public.posts (owner);

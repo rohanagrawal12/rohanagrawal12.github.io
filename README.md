@@ -13,7 +13,7 @@ One page, no build step. Open `index.html` in a browser to try it.
 - `assets/`: logos, app icons, previews and a demo screen recording
 - `tools/`: the scripts that make the school lists, the national clubs and groups and the newsletter flyers, the browser tests, the scripts for the welcome-screen pictures and demo videos, and the pitch deck builder (`tools/deck/`)
 - `docs/`: brand sheet, Synthesia video prompt, pitch answers, landing page copy
-- `supabase/`: the SQL files for the database: `schema.sql` (tables for accounts, saves, posts, friends and messages), `delete_account.sql`, `admin.sql` (the school waitlist and the Admin page) and `feedback.sql` (the Send feedback form and the Admin Feedback box). Run them in the Supabase SQL Editor in that order; each is safe to run twice.
+- `supabase/`: the SQL files for the database: `schema.sql` (tables for accounts, saves, posts, friends and messages), `delete_account.sql`, `admin.sql` (the school waitlist and the Admin page), `feedback.sql` (the Send feedback form and the Admin Feedback box), `admin_matches.sql` (tap an email on the Admin page to see that person's top matches), `performance.sql` (a speed-up for a project that was made from an older `schema.sql`) and `keepalive.sql` (a daily check that runs inside Supabase to keep a free project awake). Run them in the Supabase SQL Editor in that order; each is safe to run twice except `schema.sql`, which is for a new project only.
 - `CLAUDE.md`: project notes so an AI assistant can pick up where the last session stopped
 
 ## Where the school data comes from

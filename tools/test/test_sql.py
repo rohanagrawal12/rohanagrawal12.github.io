@@ -475,6 +475,124 @@ try:
     run_admin()
     check('S10 and works again after section 3 of admin.sql is run again', json.loads(am(q('student@example.com'), **ADM))['found'] is True)
 
+    # ---------- schema.sql and performance.sql: faster access rules and four indexes, with the same answers as before ----------
+    PERF_SQL = open(REPO + '/supabase/performance.sql', encoding='utf-8').read()
+    EMAIL_RE = r'[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}'
+    POL = ("select string_agg(tablename || '|' || policyname || '|' || cmd || '|' || coalesce(qual, '') || '|' || coalesce(with_check, ''), chr(10) order by tablename, policyname) "
+           "from pg_policies where schemaname = 'public'")
+    NEW_IDX = 'friendships_friend_id_idx,messages_from_user_idx,messages_to_user_idx,posts_owner_idx'
+    IDX = ("select string_agg(indexname, ',' order by indexname) from pg_indexes where schemaname = 'public' and indexname in "
+           "('friendships_friend_id_idx', 'messages_from_user_idx', 'messages_to_user_idx', 'posts_owner_idx')")
+    bare = lambda txt: len(re.findall(r'auth\.uid\(\)', txt)) - len(re.findall(r'SELECT auth\.uid\(\)', txt))
+    new_rules = one(POL)
+    check('S11 schema.sql makes the 10 access rules on the five older tables', len(new_rules.splitlines()) == 10, new_rules)
+    check('S11 every rule asks for (select auth.uid()), so Postgres works out the signed-in person once per question and not once per row',
+          'SELECT auth.uid()' in new_rules and bare(new_rules) == 0, new_rules)
+    check('S11 schema.sql also makes an index on each of the four columns that point at another table', one(IDX) == NEW_IDX, one(IDX))
+    check('S11 performance.sql holds no email address, no key and no password, so nothing private is public',
+          not re.findall(EMAIL_RE, PERF_SQL) and 'sb_' not in PERF_SQL and 'eyJ' not in PERF_SQL and 'service_role' not in PERF_SQL)
+    check('S11 performance.sql changes exactly the 10 rules schema.sql makes, by name',
+          sorted(re.findall(r'(?m)^alter policy "([^"]+)"', PERF_SQL)) == sorted(re.findall(r'(?m)^create policy "([^"]+)"', open(REPO + '/supabase/schema.sql', encoding='utf-8').read())) and len(re.findall(r'(?m)^alter policy', PERF_SQL)) == 10)
+    # pretend this is the real project before 2026-12-12: the old wording and no indexes
+    must('''
+alter policy "profiles: own row" on public.profiles using (auth.uid() = id) with check (auth.uid() = id);
+alter policy "activity: own rows" on public.activity using (auth.uid() = user_id) with check (auth.uid() = user_id);
+alter policy "friends: own rows" on public.friendships using (auth.uid() = user_id) with check (auth.uid() = user_id);
+alter policy "posts: read approved or own" on public.posts using (status = 'Approved' or owner = auth.uid());
+alter policy "posts: insert own" on public.posts with check (owner = auth.uid());
+alter policy "posts: update own" on public.posts using (owner = auth.uid());
+alter policy "posts: delete own" on public.posts using (owner = auth.uid());
+alter policy "messages: read mine" on public.messages using (auth.uid() in (from_user, to_user));
+alter policy "messages: send as me" on public.messages with check (from_user = auth.uid());
+alter policy "messages: mark mine read" on public.messages using (to_user = auth.uid());
+drop index public.friendships_friend_id_idx, public.messages_from_user_idx, public.messages_to_user_idx, public.posts_owner_idx;''')
+    old_rules = one(POL)
+    check('S11 (the older project: every rule calls auth.uid() bare and the four indexes are missing)', bare(old_rules) >= 10 and bare(old_rules) == old_rules.count('auth.uid()') and one(IDX) == '', (bare(old_rules), one(IDX)))
+    r = psql('', file=REPO + '/supabase/performance.sql')
+    check('S11 supabase/performance.sql runs on that older project', r.returncode == 0, r.stderr)
+    check('S11 and leaves exactly the rules schema.sql makes (same words, nothing added or lost)', one(POL) == new_rules, one(POL))
+    check('S11 and the four indexes are back', one(IDX) == NEW_IDX, one(IDX))
+    r = psql('', file=REPO + '/supabase/performance.sql')
+    check('S11 running performance.sql a second time is safe and changes nothing', r.returncode == 0 and one(POL) == new_rules and one(IDX) == NEW_IDX, r.stderr)
+    # who sees and may change what: the same answers the old rules gave (the live project was checked the same way on 2026-12-12)
+    check('S11 a student sees only their own profile and only their own 3 saved items', one('select count(*) from public.profiles', **auth_stu) == '1' and one('select id from public.profiles', **auth_stu) == STU and one('select count(*) from public.activity', **auth_stu) == '3')
+    r = psql(f"insert into public.activity (user_id, opp_id, kind) values ('{STU}', 's11-mine', 'saved')", **auth_stu)
+    e = err(f"insert into public.activity (user_id, opp_id, kind) values ('{STU2}', 's11-theirs', 'saved')", **auth_stu)
+    check('S11 a student can save something for themselves, but not as somebody else', r.returncode == 0 and 'row-level security' in e, (r.stderr, e[:200]))
+    check("S11 a student cannot change or remove somebody else's saved items (no rows are touched)",
+          one(f"with d as (delete from public.activity where user_id = '{STU2}' returning 1) select count(*) from d", **auth_stu) == '0'
+          and one(f"with u as (update public.activity set kind = 'doing' where user_id = '{STU2}' returning 1) select count(*) from u", **auth_stu) == '0'
+          and count('public.activity', f"where user_id = '{STU2}'") == 2)
+    must(f"insert into public.posts (owner, scope, name, description, status) values ('{STU2}', 'School', 's11-approved', 'd', 'Approved'), ('{STU2}', 'School', 's11-pending', 'd', 'Pending review')")
+    seen_posts = lambda who: one("select string_agg(name, ',' order by name) from public.posts where name like 's11-%'", **who)
+    check('S11 an approved post is visible to everybody, a pending one only to the person who wrote it',
+          seen_posts(anon) == 's11-approved' and seen_posts(auth_stu) == 's11-approved' and seen_posts(dict(role='authenticated', uid=STU2)) == 's11-approved,s11-pending')
+    r = psql(f"insert into public.posts (owner, scope, name, description) values ('{STU}', 'School', 's11-mine', 'd')", **auth_stu)
+    e = err(f"insert into public.posts (owner, scope, name, description) values ('{STU2}', 'School', 's11-fake', 'd')", **auth_stu)
+    e2 = err(f"insert into public.posts (owner, scope, name, description) values ('{STU}', 'School', 's11-anon', 'd')", **anon)
+    check('S11 a student can write a post as themselves, not as somebody else, and a visitor cannot write one at all',
+          r.returncode == 0 and 'row-level security' in e and ('row-level security' in e2 or 'permission denied' in e2), (r.stderr, e[:150], e2[:150]))
+    check("S11 a student can edit and delete their own post but not somebody else's",
+          one("with u as (update public.posts set description = 'e' where name = 's11-mine' returning 1) select count(*) from u", **auth_stu) == '1'
+          and one("with u as (update public.posts set description = 'e' where name = 's11-approved' returning 1) select count(*) from u", **auth_stu) == '0'
+          and one("with d as (delete from public.posts where name = 's11-approved' returning 1) select count(*) from d", **auth_stu) == '0'
+          and one("with d as (delete from public.posts where name = 's11-mine' returning 1) select count(*) from d", **auth_stu) == '1')
+    r = psql(f"insert into public.friendships (user_id, friend_id) values ('{STU}', '{STU2}')", **auth_stu)
+    e = err(f"insert into public.friendships (user_id, friend_id) values ('{STU2}', '{OLD}')", **auth_stu)
+    check('S11 a student can add a friend as themselves, not as somebody else', r.returncode == 0 and 'row-level security' in e, (r.stderr, e[:200]))
+    check('S11 and only the person who added the friend sees that row',
+          one('select count(*) from public.friendships', **auth_stu) == '1' and one('select count(*) from public.friendships', role='authenticated', uid=STU2) == '0' and one('select count(*) from public.friendships', **anon) == '0')
+    r = psql(f"insert into public.messages (from_user, to_user, subject, body) values ('{STU}', '{STU2}', 's11-hello', 'b')", **auth_stu)
+    e = err(f"insert into public.messages (from_user, to_user, subject, body) values ('{STU2}', '{STU}', 's11-fake', 'b')", **auth_stu)
+    check('S11 a student can send a message as themselves, not as somebody else', r.returncode == 0 and 'row-level security' in e, (r.stderr, e[:200]))
+    seen_msgs = lambda who: one("select string_agg(subject, ',' order by subject) from public.messages where subject like 's11-%'", **who)
+    check('S11 only the sender and the receiver can read a message',
+          seen_msgs(auth_stu) == 's11-hello' and seen_msgs(dict(role='authenticated', uid=STU2)) == 's11-hello' and seen_msgs(dict(role='authenticated', uid=OLD)) == '' and seen_msgs(anon) == '')
+    mark = "with u as (update public.messages set read = true where subject = 's11-hello' returning 1) select count(*) from u"
+    check('S11 only the receiver can mark a message read', one(mark, **auth_stu) == '0' and one(mark, role='authenticated', uid=STU2) == '1')
+    check('S11 a visitor sees nothing in the older tables (except approved posts) and a signed-in student sees nothing of the waitlist or the admin list',
+          all(one(f'select count(*) from public.{t}', **anon) == '0' for t in ('profiles', 'activity', 'friendships', 'messages')) and 'permission denied' in err('select count(*) from public.waitlist', **auth_stu) and 'permission denied' in err('select count(*) from public.admins', **auth_stu))
+    must(f"delete from public.messages where subject like 's11-%'; delete from public.posts where name like 's11-%'; delete from public.friendships where user_id = '{STU}'; delete from public.activity where opp_id like 's11-%'")
+    check('S11 the checks above left nothing behind', count('public.messages') == 0 and count('public.posts') == 0 and count('public.friendships') == 0 and count('public.activity', "where opp_id like 's11-%'") == 0)
+
+    # ---------- keepalive.sql: the second daily "stay awake" job, run by Supabase itself (pg_cron and pg_net are not in this stand-in, so they are pretended) ----------
+    KEEP_SQL = open(REPO + '/supabase/keepalive.sql', encoding='utf-8').read()
+    INDEX_HTML = open(REPO + '/index.html', encoding='utf-8').read()
+    sb_url = re.search(r'SB_URL="([^"]+)"', INDEX_HTML).group(1)
+    sb_key = re.search(r'SB_KEY="([^"]+)"', INDEX_HTML).group(1)
+    check('S12 keepalive.sql turns on pg_cron and pg_net and nothing else', re.findall(r'(?m)^create extension if not exists (\w+)', KEEP_SQL) == ['pg_cron', 'pg_net'], re.findall(r'(?m)^create extension.*', KEEP_SQL))
+    urls = re.findall(r"'(https?://[^']+)'", KEEP_SQL)
+    check("S12 it only ever opens the project's own web address (the one in index.html), twice, and only reads (GET)",
+          len(urls) == 2 and all(u.startswith(sb_url + '/rest/v1/') for u in urls) and 'http_post' not in KEEP_SQL and 'http_delete' not in KEEP_SQL, urls)
+    check('S12 the key in it is the public publishable key that index.html already shows, and no secret key or login token is in the file',
+          KEEP_SQL.count(sb_key) == 2 and set(re.findall(r'sb_[A-Za-z0-9_]+', KEEP_SQL)) == {sb_key} and 'eyJ' not in KEEP_SQL and 'service_role' not in KEEP_SQL and sb_key.startswith('sb_publishable_'), set(re.findall(r'sb_[A-Za-z0-9_]+', KEEP_SQL)))
+    check('S12 and it holds no email address', not re.findall(EMAIL_RE, KEEP_SQL))
+    must('''
+create schema cron;
+create table cron.job (jobname text primary key, schedule text not null, command text not null);
+create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as
+  $f$ insert into cron.job values (job_name, schedule, command) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning 1::bigint $f$;
+create schema net;
+create table net.sent (url text, headers jsonb, timeout_ms int);
+create function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as
+  $f$ insert into net.sent values (url, headers, timeout_milliseconds) returning 1::bigint $f$;
+grant usage on schema cron, net to postgres;
+grant all on cron.job, net.sent to postgres;''', user='supabase_admin')
+    keep_file = DATA + '/keepalive_run.sql'
+    open(keep_file, 'w', encoding='utf-8').write(re.sub(r'(?m)^create extension .*;\n', '', KEEP_SQL))
+    r = psql('', file=keep_file)
+    check('S12 the file runs (with the two extensions pretended)', r.returncode == 0, r.stderr)
+    r = psql('', file=keep_file)
+    check('S12 running it again is safe: still one job, with the same name', r.returncode == 0 and one('select count(*) from cron.job') == '1' and one('select jobname from cron.job') == 'bulletin-keepalive', r.stderr)
+    check('S12 the job runs once a day, at 01:41 UTC', one('select schedule from cron.job') == '41 1 * * *', one('select schedule from cron.job'))
+    job_cmd = one('select command from cron.job')
+    r = psql(job_cmd)
+    sent = json.loads(one("select coalesce(json_agg(json_build_object('url', url, 'key', headers->>'apikey', 'ms', timeout_ms) order by url), '[]'::json) from net.sent"))
+    check("S12 the job's own text runs, and asks the profiles list and the activity list once each, with the key in the apikey header only and a 10 second limit",
+          r.returncode == 0 and [s['url'] for s in sent] == [sb_url + '/rest/v1/activity?select=opp_id&limit=1', sb_url + '/rest/v1/profiles?select=id&limit=1'] and all(s['key'] == sb_key and s['ms'] == 10000 for s in sent), (r.stderr, sent))
+    must('drop schema cron cascade; drop schema net cascade', user='supabase_admin')
+    check('S12 the pretend extensions are gone again', one("select count(*) from pg_namespace where nspname in ('cron', 'net')") == '0')
+
     # ---------- taking admin away, and deleting accounts ----------
     must(f"delete from public.admins where user_id = '{OWN}'")
     check('S6 once removed from the list the owner is refused again', one('select public.is_admin()', **ADM) == 'f' and 'Admins only.' in err('select public.admin_overview()', **ADM))
