@@ -240,10 +240,10 @@ def run(b):
         def counts(ans):
             return pg.evaluate("""(ans)=>{S.ans=ans;const p=pool();const c=s=>p.filter(r=>r.o.scope===s&&!r.o.nat&&!r.o.fl).length,n=s=>p.filter(r=>r.o.scope===s&&r.o.nat).length;return{school:c('School'),community:c('Community'),explore:c('Explore'),chapters:n('School'),orgs:n('Community')}}""", ans)
         LOW = dict(ANS, school='Lowell High', schoolId='x1', schoolPlace='San Francisco, CA')
-        check('D2 Village School + Houston: 98 school clubs, 31 Houston ones, 28 programs, and no national entries', counts(ANS) == dict(school=98, community=31, explore=28, chapters=0, orgs=0), counts(ANS))
-        check('D2 another school + Houston: the 37 national clubs, the 31 Houston ones, 28 programs', counts(dict(LOW, zip='77095')) == dict(school=0, community=31, explore=28, chapters=37, orgs=0), counts(dict(LOW, zip='77095')))
-        check('D2 another school + far away: the 37 national clubs, the 15 national groups, 28 programs, none of the Houston or Village ones', counts(dict(LOW, zip='94132')) == dict(school=0, community=0, explore=28, chapters=37, orgs=15), counts(dict(LOW, zip='94132')))
-        check('D2 Village School + far away: the 98 school clubs and the 15 national groups', counts(dict(ANS, zip='94132')) == dict(school=98, community=0, explore=28, chapters=0, orgs=15), counts(dict(ANS, zip='94132')))
+        check('D2 Village School + Houston: 98 school clubs, 100 Houston ones, 108 programs, and no national entries', counts(ANS) == dict(school=98, community=100, explore=108, chapters=0, orgs=0), counts(ANS))
+        check('D2 another school + Houston: the 37 national clubs, the 100 Houston ones, 108 programs', counts(dict(LOW, zip='77095')) == dict(school=0, community=100, explore=108, chapters=37, orgs=0), counts(dict(LOW, zip='77095')))
+        check('D2 another school + far away: the 37 national clubs, the 15 national groups, 108 programs, none of the Houston or Village ones', counts(dict(LOW, zip='94132')) == dict(school=0, community=0, explore=108, chapters=37, orgs=15), counts(dict(LOW, zip='94132')))
+        check('D2 Village School + far away: the 98 school clubs and the 15 national groups', counts(dict(ANS, zip='94132')) == dict(school=98, community=0, explore=108, chapters=0, orgs=15), counts(dict(ANS, zip='94132')))
         hs_only = [e['name'] for e in ch if re.search(r'^\d+-\d+$|high school', e['grades'], re.I) and not re.search('college', e['grades'], re.I)]
         c2 = counts(dict(LOW, zip='94132', grade='College freshman'))
         check('D2 a college student is not shown the clubs that are only for school-age students', c2['chapters'] == 37 - len(hs_only) and 0 < len(hs_only) < 37 and c2['orgs'] == 15, (c2, len(hs_only)))
@@ -251,15 +251,15 @@ def run(b):
         check('D2 for a college student the hidden ones are exactly those, and others (such as Habitat for Humanity campus chapters) stay', not (set(names_c) & set(hs_only)) and len(names_c) == 37 - len(hs_only), (len(names_c), hs_only[:4]))
         check('D2 no page errors', errs == [], errs[:3])
         ctx.close()
-        # the welcome screens still count only the original lists: 98 school clubs, 31 Houston opportunities, 28 programs
+        # the welcome screens still count only the original lists: 98 school clubs, 100 Houston opportunities, 108 programs
         ctx, pg, errs, reqs = newpage(b, D, Fake(), state={'stage': 'intro', 'slide': 2, 'seen': True, 'done': False, 'theme': 'light', 'ans': {}}, visit=True)
         pg.evaluate("S.stage='intro';S.slide=2;render()"); w(pg, 300)
         t3 = txt(pg, '#full')
         nums = pg.evaluate("[...document.querySelectorAll('.w-nums b, .w-nums strong, .w-nums .n')].map(e=>e.textContent)")
-        check('D2 the three big numbers on the Get started screen are still 98, 31 and 28', ['98', '31', '28'] == [x for x in nums] or all(x in t3 for x in ('98', '31', '28')), (nums, t3[:300]))
+        check('D2 the three big numbers on the Get started screen are now 98, 100 and 108', ['98', '100', '108'] == [x for x in nums] or all(x in t3 for x in ('98', '100', '108')), (nums, t3[:300]))
         pg.evaluate("S.slide=1;render()"); w(pg, 300)
         t2 = txt(pg, '#full')
-        check('D2 the About us screen still says it ranks 157 opportunities (not 209)', 'ranks 157 opportunities' in t2 and '209' not in t2, re.findall(r'ranks \d+ opportunities', t2))
+        check('D2 the About us screen still says it ranks 306 opportunities (not 358)', 'ranks 306 opportunities' in t2 and '358' not in t2, re.findall(r'ranks \d+ opportunities', t2))
         ctx.close()
     section(d2_national)
 

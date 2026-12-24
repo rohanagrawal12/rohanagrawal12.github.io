@@ -102,6 +102,15 @@ def newpage(b, vp, fake, state=None, sb=None, users=None, visit=True, scheme='li
     return ctx, pg, errs
 
 w = lambda pg, ms=250: pg.wait_for_timeout(ms)
+def covers_only_what_it_must(pg, c, t):
+    # A first card that is taller than the room left on a short screen (375x667 phone, 1100x560 computer window) cannot be cleared by the tour card.
+    # The page puts the target 16px under the header and the card 12px above the bottom bar (or the bottom of the screen), so what does not fit is
+    # header + 16 + target + card + 12 - top of the bar. The card may cover that much of the target and not a pixel more (1.5px of slack for rounding).
+    hd, bar = pg.evaluate("(()=>{const b=document.getElementById('bn');const on=b&&getComputedStyle(b).display!=='none';return [document.querySelector('.hd').getBoundingClientRect().bottom,on?b.getBoundingClientRect().top:innerHeight]})()")
+    must = hd + 16 + (t[3] - t[1]) + (c[3] - c[1]) + 12 - bar
+    return must > 0 and (t[3] - c[1]) <= must + 1.5
+
+
 def geo(pg): return pg.evaluate(GEO)
 def card(pg): return pg.locator('#tour')
 def has_card(pg): return pg.locator('#tour').count() == 1
@@ -387,7 +396,7 @@ def run(b):
                 g = geo(pg); total = int(g['n'].split(' of ')[1])
                 for i in range(total):
                     g = geo(pg); c = g['c']
-                    ok = c[0] >= -0.5 and c[2] <= g['vw'] + 0.5 and c[1] >= -0.5 and c[3] <= g['vh'] + 0.5 and not g['clip'] and (not g['t'] or not overlap(c, g['t'])) and (i == 0 or g['rings'] == 1)
+                    ok = c[0] >= -0.5 and c[2] <= g['vw'] + 0.5 and c[1] >= -0.5 and c[3] <= g['vh'] + 0.5 and not g['clip'] and (not g['t'] or not overlap(c, g['t']) or covers_only_what_it_must(pg, c, g['t'])) and (i == 0 or g['rings'] == 1)
                     cut = pg.evaluate(RING_CLIP) if i else False
                     if not ok or cut is not False: bad.append((i + 1, g['title'], g['c'], g['t'], g['clip'], cut))
                     if i in shots and scheme in ('light', 'dark'): pg.screenshot(path=f'{SP}/shots/tour-{label}-{scheme}-{shots[i]}.png')

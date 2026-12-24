@@ -112,7 +112,7 @@ try:
         check(f'{L} 3 exactly one h1: Free for students. Always.',pg.locator('h1').count()==1 and 'Free for students. Always.' in pg.locator('h1').inner_text())
         n=pg.evaluate("[DATA.school.length,DATA.community.length,DATA.explore.length]")
         tiles=pg.evaluate("[...document.querySelectorAll('.w-nums > div')].map(d=>[d.querySelector('b').textContent,d.querySelector('span').textContent])")
-        check(f'{L} 3 the three big numbers match the data (98/31/28)',n==[98,31,28] and tiles==[['98','school clubs and teams'],['31','Houston opportunities'],['28','online programs']],(n,tiles))
+        check(f'{L} 3 the three big numbers match the data (98/100/108)',n==[98,100,108] and tiles==[['98','school clubs and teams'],['100','Houston opportunities'],['108','online programs']],(n,tiles))
         check(f'{L} 3 three steps',pg.locator('.steps li').count()==3)
         sp=pg.evaluate("[...document.querySelectorAll('.steps .w-shot img')].map(i=>({ok:i.complete&&i.naturalWidth>=700,alt:i.alt.length>20,src:i.getAttribute('src')}))")
         check(f'{L} 3 each step has a real picture of the app (account form, quiz, School list)',len(sp)==3 and all(x['ok'] and x['alt'] for x in sp) and [x['src'] for x in sp]==['assets/screen-signup.webp','assets/screen-quiz.webp','assets/screen-school.webp'],sp)

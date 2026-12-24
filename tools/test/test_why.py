@@ -52,12 +52,14 @@ POOL = "(a)=>{S.ans=a;return pool().filter(r=>!r.o.fl).map(r=>[r.o.id,r.score])}
 # grades or open/closed status updated from the organizations' own pages, which changes a few scores on purpose; the
 # same five fingerprints come out with and without the "Why it matched" feature, checked on 2026-11-30). Each is (how
 # many entries, a fingerprint of the whole list of [id, score] in order, the first five).
+# Taken again on 2026-12-23 when 150 new Community and Explore entries were added and one removed (306 entries in all). More entries change the
+# word counts and the 1-10 scaling of each tab, so some match levels moved by a point on purpose; the 98 school clubs barely moved.
 GOLDEN = {
-    'bio': (157, '7d1544452da0291eef56dd167a0e114630c5e9ab', [['school-024', 10], ['school-028', 7], ['school-021', 6], ['school-022', 6], ['school-023', 6]]),
-    'robotics': (157, '7ffcf403ed2063118d05d7af130ab18d86636996', [['school-004', 10], ['school-054', 6], ['school-056', 6], ['explore-011', 10], ['explore-017', 10]]),
-    'art': (157, '6fb45b192b2418a66c59a3c4d27cfe3b05b9c0d7', [['school-082', 10], ['school-097', 7], ['school-036', 6], ['explore-021', 10], ['school-091', 5]]),
-    'service': (157, '7acca6d049783ceb36a0a259c64e8109dd907e78', [['school-026', 10], ['school-067', 7], ['school-076', 7], ['school-047', 7], ['community-018', 10]]),
-    'service_far': (141, 'ea8f72015d563da43723db8a5097fcebe97946c9', [['school-026', 10], ['org-011', 10], ['school-067', 7], ['school-076', 7], ['school-047', 7]]),
+    'bio': (306, '1c4b8c75a39c9a045f5986650ccc320385ea9e4c', [['school-024', 10], ['school-028', 7], ['school-021', 5], ['school-022', 5], ['school-023', 5]]),
+    'robotics': (306, 'c80d2b8e075ce342a2310ab09e7a6e1287372940', [['community-036', 10], ['school-004', 10], ['community-044', 8], ['explore-095', 10], ['community-060', 7]]),
+    'art': (306, '2f8536b1d5c12a98967494d75b78c7b86ee76713', [['school-082', 10], ['school-097', 7], ['community-056', 10], ['school-036', 6], ['explore-047', 10]]),
+    'service': (306, '22e313f3cdc32b07ed60ce2059f74154e2975070', [['school-026', 10], ['explore-035', 10], ['community-084', 10], ['school-067', 7], ['community-044', 9]]),
+    'service_far': (221, 'b26a6a80536e222fceb50fefbe5343050572dfc4', [['school-026', 10], ['explore-035', 10], ['org-011', 10], ['school-067', 7], ['school-027', 7]]),
 }
 PROFILE = {'bio': ANS, 'robotics': A2, 'art': A3, 'service': A4, 'service_far': dict(A4, zip='94132')}
 

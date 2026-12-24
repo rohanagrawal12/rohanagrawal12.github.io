@@ -265,7 +265,7 @@ def run(b):
             # the Community tab
             tab(pg, 'Community'); t = txt(pg, '#main')
             count = pg.locator('#main .cnt span').first.inner_text()
-            check(f'H3 {name}: the Community tab counts ' + ('the 31 Houston opportunities' if has_comm else 'the 15 national groups'), count == ('31 opportunities' if has_comm else '15 opportunities'), count)
+            check(f'H3 {name}: the Community tab counts ' + ('the 100 Houston opportunities' if has_comm else 'the 15 national groups'), count == ('100 opportunities' if has_comm else '15 opportunities'), count)
             eb = pg.locator('#main .eyebrow').inner_text()
             check(f'H3 {name}: the Community tab heading ' + ('says Houston' if has_comm else 'names the ZIP code'), eb == ('HOUSTON, TEXAS' if has_comm else 'NEAR ZIP ' + extra['zip']), eb)
             box = pg.locator('#main section.qb')
@@ -275,7 +275,7 @@ def run(b):
                 links = pg.evaluate("[...document.querySelectorAll('#main section.qb a')].map(a=>[a.textContent,a.getAttribute('href'),a.target,a.rel])")
                 check(f'H3 {name}: the Community tab offers a Google search for volunteering near the ZIP, in a new tab', box.count() == 1 and ('Volunteering near ZIP ' + extra['zip']) in box.inner_text() and links == [['Search Google', 'https://www.google.com/search?q=volunteer%20opportunities%20for%20teens%20near%20' + extra['zip'], '_blank', 'noopener']], links)
             tab(pg, 'Explore'); count = pg.locator('#main .cnt span').first.inner_text()
-            check(f'H3 {name}: the Explore tab always has the 28 programs', count == '28 opportunities', count)
+            check(f'H3 {name}: the Explore tab always has the 108 programs', count == '108 opportunities', count)
             # search follows the same rules
             pg.evaluate("go('Home')"); w(pg, 200)
             pg.fill('#q', 'robotics'); w(pg, 400)

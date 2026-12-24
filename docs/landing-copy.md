@@ -28,7 +28,7 @@ How it got built (label HOW IT GOT BUILT, headline "From a Google Form to a webs
 1. A Google Form quiz: It started as a quiz about what students like.
 2. Feedback from 8 classmates: Most of them liked the phone design and the quiz.
 3. A redesign: A shorter quiz, a simpler list, dark mode and a new name and logo.
-4. A working website: It ranks 157 opportunities for you and saves what you like in your account. (The number is counted from the data.)
+4. A working website: It ranks 306 opportunities for you and saves what you like in your account. (The number is counted from the data.)
 Problems and what changed: "The quiz was too long." It was shortened. / "The first name was already used by other student programs." It became Bulletin. / "The first design felt too busy." It was simplified.
 Mission (very large type on a white band, with a red full stop; also at the bottom of the Home page inside the app): Helping students find clubs, volunteering and programs that fit them, so nobody misses out on something they would love just because they never heard about it.
 (In the code it is the `MISSION` constant in `index.html`.)
@@ -50,7 +50,7 @@ Label: GET STARTED
 Headline: Free for students. Always.
 Sub: Every club, volunteer spot and program on Bulletin is free to look through. Take the quiz and Bulletin ranks them for you.
 Small text: Takes about 2 minutes.
-Three big numbers (counted from the data): 98 school clubs and teams / 31 Houston opportunities / 28 online programs
+Three big numbers (counted from the data): 98 school clubs and teams / 100 Houston opportunities / 108 online programs
 How it works (headline "Three steps. About two minutes."), each step with a real screenshot:
 1. Make a free account. Your name, an email and a password. Nothing to pay. (picture: the Create your account form)
 2. Take the quiz in your own words. Four short pages. Write like you’re talking to a friend: a sentence or two is plenty. (picture: the quiz)
